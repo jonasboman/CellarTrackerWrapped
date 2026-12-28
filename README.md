@@ -28,12 +28,21 @@ The app runs at http://localhost:8787. If the server stops with `SQLITE_CANTOPEN
 
 ## Deploying
 
+Every push to `main` is tested and deployed by GitHub Actions (`.github/workflows/deploy.yml`). Pull requests are only tested. There is no build step: the files in `public/` are uploaded to Cloudflare as they are, as configured in `wrangler.jsonc`.
+
+The workflow needs two repository secrets, under **Settings → Secrets and variables → Actions**:
+
+| Secret | Value |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | A Cloudflare API token with the permission Account → Workers Scripts → Edit |
+| `CLOUDFLARE_ACCOUNT_ID` | The account ID, shown by `npx wrangler whoami` |
+
+To deploy from your own computer instead:
+
 ```sh
 npx wrangler login
 npm run deploy
 ```
-
-This uploads the files in `public/` to Cloudflare as configured in `wrangler.jsonc`.
 
 ## Files
 
