@@ -1,10 +1,10 @@
 import en from './lang/en.js';
 import sv from './lang/sv.js';
 
-// Nytt språk: lägg en fil i lang/ med samma nycklar som en.js och ta med den här.
+// To add a language: put a file in lang/ with the same keys as en.js and include it here.
 export const LANGUAGES = { en, sv };
 export const DEFAULT = 'en';
-export let L = LANGUAGES[DEFAULT]; // valt språk, uppdateras i alla moduler som importerar L
+export let L = LANGUAGES[DEFAULT]; // selected language, updated in every module that imports L
 
 export function setLanguage(code) {
   const chosen = Object.hasOwn(LANGUAGES, code) ? code : DEFAULT;

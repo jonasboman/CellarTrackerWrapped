@@ -1,6 +1,6 @@
 import * as t from './i18n.js';
 
-// Allt innehåll sätts som text, aldrig som HTML, eftersom vinnamn och noter kommer utifrån.
+// All content is set as text, never as HTML, because wine names and notes come from outside.
 const SVG = new Set(['svg', 'path', 'rect', 'text', 'g', 'line', 'title']);
 export function h(tag, attrs = {}, ...children) {
   const el = SVG.has(tag) ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
@@ -9,7 +9,7 @@ export function h(tag, attrs = {}, ...children) {
   return el;
 }
 
-// Liggande flaska. Hela längden är proportionell mot värdet; halsen krymper med korta staplar.
+// A bottle lying down. Its full length is proportional to the value; the neck shrinks for short bars.
 export function bottlePath(L, H) {
   const s = Math.min(26, L * 0.22), neck = Math.min(34, L * 0.24), b = L - s - neck, r = Math.min(5, b / 3), a = H * 0.31, z = H - a;
   return `M${r},0H${b}C${b + s * 0.55},0 ${b + s * 0.5},${a} ${b + s},${a}H${L}V${z}H${b + s}C${b + s * 0.5},${z} ${b + s * 0.55},${H} ${b},${H}H${r}Q0,${H} 0,${H - r}V${r}Q0,0 ${r},0Z`;

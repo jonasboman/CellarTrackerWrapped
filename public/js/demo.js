@@ -1,4 +1,4 @@
-// Påhittad källare i samma format som CellarTrackers export. Samma resultat varje gång.
+// A made-up cellar in the same format as CellarTracker's export. Gives the same result every time.
 const WINES = [
   ['Cascina Demo Barolo', 'Piedmont', 'Italy', 'Nebbiolo', 520, 10], ['Cascina Demo Langhe Nebbiolo', 'Piedmont', 'Italy', 'Nebbiolo', 240, 9],
   ['Cascina Demo Barbera d\'Alba', 'Piedmont', 'Italy', 'Barbera', 180, 6], ['Maison Exemple Brut Réserve', 'Champagne', 'France', 'Champagne Blend', 420, 8],

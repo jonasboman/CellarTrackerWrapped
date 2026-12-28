@@ -32,7 +32,7 @@ export function prepare({ bottles, purchases, notes }) {
   return data;
 }
 
-// Innevarande år och upp till fyra år tillbaka.
+// The current year and up to four years back.
 export const selectableYears = (data, thisYear) => data.years.filter(y => y <= thisYear && y >= thisYear - 4);
 
 export function compute(data, year) {
@@ -47,7 +47,7 @@ export function compute(data, year) {
 }
 
 function cellar({ bottles, years }, year) {
-  // Flaskor som är tömda utan känt datum kan inte placeras i historiken.
+  // Bottles removed on an unknown date cannot be placed in the history.
   const real = bottles.filter(b => b.BottleState !== '-1' && (b.BottleState !== '0' || b.gone));
   const at = y => sum(real.filter(b => (!b.arrived || b.arrived.y <= y) && !(b.gone && b.gone.y <= y)), b => b.qty);
   const start = at(year - 1), end = at(year);
@@ -61,14 +61,14 @@ function cellar({ bottles, years }, year) {
 function spend({ bottles, purchases }, year) {
   const mine = purchases.filter(p => p.bought?.y === year);
   const base = mine[0]?.Currency || purchases[0]?.Currency || 'SEK';
-  // Kontots valuta är alltid Currency; NativePriceCurrency är den som köpet gjordes i.
+  // Currency is always the account's currency; NativePriceCurrency is the one the purchase was made in.
   const byCurrency = top(mine, p => p.NativePriceCurrency, 1)[0]?.name || base;
   const rate = byCurrency === base ? 1 : mine.find(p => p.NativePriceCurrency === byCurrency).rate;
   const total = sum(mine, p => p.qty * p.price) / rate;
   const priced = mine.filter(p => p.price > 0);
   const pricedQty = sum(priced, p => p.qty);
 
-  // Restaurangflaskor ligger redan bland inköpen; här plockas bara deras andel ut.
+  // Restaurant bottles are already among the purchases; this only extracts their share.
   const key = (wine, d, store) => `${wine}|${d?.y}-${d?.m}-${d?.d}|${store}`;
   const price = new Map(mine.map(p => [key(p.iWine, p.bought, p.StoreName), p.price]));
   const eaten = bottles.filter(b => b.bought?.y === year && (b.ShortType === 'Restaurant' || isRestaurant(b.Store)));
@@ -87,7 +87,7 @@ function consumption({ bottles }, year) {
   const drank = bottles.filter(b => b.gone?.y === year && DRANK.has(b.ShortType));
   const weekdays = Array(7).fill(0), months = Array(12).fill(0);
   for (const b of drank) {
-    weekdays[(new Date(b.gone.y, b.gone.m - 1, b.gone.d).getDay() + 6) % 7] += b.qty; // måndag = 0
+    weekdays[(new Date(b.gone.y, b.gone.m - 1, b.gone.d).getDay() + 6) % 7] += b.qty; // Monday = 0
     months[b.gone.m - 1] += b.qty;
   }
   return {
@@ -117,5 +117,5 @@ function persona({ drank, grapes, regions, regionCount, cellar: c }) {
   return { type: 'bonvivant' };
 }
 
-// CellarTracker använder 1001 för årgångslösa viner.
+// CellarTracker uses 1001 for non-vintage wines.
 const vintage = v => (num(v) > 1700 ? String(num(v)) : '');

@@ -1,4 +1,4 @@
-// Svenska. Samma nycklar som i en.js.
+// Swedish. Same keys as in en.js.
 export default {
   locale: 'sv-SE',
   name: 'Svenska',

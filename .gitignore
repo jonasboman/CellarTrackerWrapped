@@ -4,7 +4,7 @@ node_modules/
 .env*
 .claude/
 
-# Exporter från CellarTracker innehåller personlig data
+# Exports from CellarTracker contain personal data
 *.csv
 *.tab
 *.xls

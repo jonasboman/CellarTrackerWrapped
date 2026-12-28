@@ -1,4 +1,4 @@
-// Tolkar CellarTrackers CSV. Decimaltecken och datumformat följer användarens kontoinställningar.
+// Parses CellarTracker's CSV. Decimal separators and date formats follow the user's account settings.
 export function parseCsv(text) {
   const rows = [];
   let row = [], field = '', quoted = false;
@@ -27,7 +27,7 @@ export function num(value) {
   return parseFloat(s) || 0;
 }
 
-// Ger en funktion som tolkar datum till {y, m, d}. Dag/månad-ordningen avgörs av hela kolumnen.
+// Returns a function that parses dates to {y, m, d}. The day/month order is inferred from the whole column.
 export function dateParser(samples) {
   const dayFirst = samples.some(s => /^(\d{1,2})[/.-]\d{1,2}[/.-]\d{4}/.test(s) && parseInt(s, 10) > 12)
     || samples.some(s => /^\d{1,2}\.\d{1,2}\.\d{4}/.test(s));
@@ -39,5 +39,5 @@ export function dateParser(samples) {
     return dayFirst ? valid(+m[3], +m[2], +m[1]) : valid(+m[3], +m[1], +m[2]);
   };
 }
-// CellarTracker kan ange 1900-datum när datum saknas.
+// CellarTracker may use a 1900 date when the date is missing.
 const valid = (y, m, d) => (y > 1950 && m >= 1 && m <= 12 && d >= 1 && d <= 31 ? { y, m, d } : null);

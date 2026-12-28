@@ -23,9 +23,9 @@ function useLanguage(code) {
   if (stats) render(index);
 }
 
-// localStorage kan vara avstängt; då gäller valet bara tills sidan laddas om.
+// localStorage may be unavailable; the choice then only lasts until the page is reloaded.
 const saved = { get: k => { try { return localStorage.getItem(k); } catch { return null; } },
-  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* valfritt */ } } };
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* optional */ } } };
 
 $('language').replaceChildren(...Object.entries(LANGUAGES).map(([code, l]) => h('option', { value: code, lang: code }, l.name)));
 $('language').addEventListener('change', e => { saved.set('language', e.target.value); useLanguage(e.target.value); });
