@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vinåret</title>
+<meta name="description" content="Se ditt vinår: vad du köpte, drack och har kvar i källaren.">
+<meta name="theme-color" content="#4a1c26">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/lora-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<main id="start">
+  <div class="pitch">
+    <p class="brand">Vinåret</p>
+    <h1>Vad blev det för vinår?</h1>
+    <p>Logga in med ditt CellarTracker-konto och bläddra igenom årets inköp, flaskor och favoriter.</p>
+  </div>
+  <form id="login" method="post">
+    <label for="handle">Handle på CellarTracker</label>
+    <input id="handle" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label for="password">Lösenord</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <label class="check"><input id="spend" type="checkbox" checked>Visa vad vinet har kostat</label>
+    <p id="error" role="alert"></p>
+    <button class="primary">Visa mitt vinår</button>
+    <button class="quiet" type="button" id="demo">Titta på ett exempel</button>
+    <p class="fine">Uppgifterna går direkt från din webbläsare till CellarTracker. Vinåret sparar dem inte och tar aldrig emot dem.</p>
+    <p class="fine">Vinåret är ett fristående projekt utan koppling till CellarTracker.</p>
+  </form>
+</main>
+<main id="loading" hidden role="status"><svg viewBox="0 0 300 24" aria-hidden="true"><path d="M5,0H240C254,0 253,7.4 266,7.4H300V16.6H266C253,16.6 254,24 240,24H5Q0,24 0,19V5Q0,0 5,0Z"/></svg><p>Hämtar flaskorna ur källaren …</p></main>
+<main id="story" hidden>
+  <button id="prev" class="nav" type="button" aria-label="Föregående kort">‹</button>
+  <div id="stage">
+    <div id="progress" aria-hidden="true"></div>
+    <label id="year-pick"><span class="sr">År</span><select id="year"></select></label>
+    <div id="cards"></div>
+    <p id="position" class="sr" aria-live="polite"></p>
+  </div>
+  <button id="next" class="nav" type="button" aria-label="Nästa kort">›</button>
+</main>
+</body>
+</html>

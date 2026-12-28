@@ -1,0 +1,11 @@
+node_modules/
+.wrangler/
+.dev.vars
+.env*
+.claude/
+
+# Exporter från CellarTracker innehåller personlig data
+*.csv
+*.tab
+*.xls
+*.xlsx

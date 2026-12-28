@@ -1,0 +1,121 @@
+import { num, dateParser } from './csv.js';
+
+const DRANK = new Set(['Drank', 'Drank friend', 'Restaurant', 'Tasted']);
+const isRestaurant = s => /restaurant/i.test(s || '');
+const known = v => v && v !== 'Unknown';
+const sum = (list, f) => list.reduce((a, x) => a + f(x), 0);
+
+function top(list, key, n = 5) {
+  const counts = new Map();
+  for (const x of list) { const k = key(x); if (known(k)) counts.set(k, (counts.get(k) || 0) + x.qty); }
+  return [...counts].map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, n);
+}
+
+export function prepare({ bottles, purchases, notes }) {
+  const bDate = dateParser(bottles.flatMap(b => [b.PurchaseDate, b.DeliveryDate, b.ConsumptionDate]));
+  const pDate = dateParser(purchases.map(p => p.PurchaseDate));
+  const nDate = dateParser(notes.map(n => n.TastingDate));
+  const data = {
+    bottles: bottles.map(b => {
+      const bought = bDate(b.PurchaseDate);
+      return { ...b, qty: num(b.Quantity) || 1, bought, arrived: bDate(b.DeliveryDate) || bought,
+        gone: b.BottleState === '0' ? bDate(b.ConsumptionDate) : null };
+    }),
+    purchases: purchases.map(p => ({ ...p, qty: num(p.Quantity), price: num(p.Price), rate: num(p.ExchangeRate) || 1, bought: pDate(p.PurchaseDate) })),
+    notes: notes.map(n => ({ ...n, rating: num(n.Rating), tasted: nDate(n.TastingDate) })),
+  };
+  const years = new Set();
+  for (const b of data.bottles) { if (b.bought) years.add(b.bought.y); if (b.gone) years.add(b.gone.y); }
+  for (const n of data.notes) if (n.tasted) years.add(n.tasted.y);
+  data.years = [...years].sort((a, b) => b - a);
+  return data;
+}
+
+// Innevarande år och upp till fyra år tillbaka.
+export const selectableYears = (data, thisYear) => data.years.filter(y => y <= thisYear && y >= thisYear - 4);
+
+export function compute(data, year) {
+  return {
+    year,
+    cellar: cellar(data, year),
+    spend: spend(data, year),
+    ...consumption(data, year),
+    community: community(data, year),
+    get persona() { return persona(this); },
+  };
+}
+
+function cellar({ bottles, years }, year) {
+  // Flaskor som är tömda utan känt datum kan inte placeras i historiken.
+  const real = bottles.filter(b => b.BottleState !== '-1' && (b.BottleState !== '0' || b.gone));
+  const at = y => sum(real.filter(b => (!b.arrived || b.arrived.y <= y) && !(b.gone && b.gone.y <= y)), b => b.qty);
+  const start = at(year - 1), end = at(year);
+  const added = sum(real.filter(b => b.arrived?.y === year), b => b.qty);
+  const first = Math.max(Math.min(...years), year - 7);
+  const history = [];
+  for (let y = first; y <= year; y++) history.push({ year: y, count: at(y) });
+  return { start, end, change: end - start, added, removed: start + added - end, history };
+}
+
+function spend({ bottles, purchases }, year) {
+  const mine = purchases.filter(p => p.bought?.y === year);
+  const base = mine[0]?.Currency || purchases[0]?.Currency || 'SEK';
+  // Kontots valuta är alltid Currency; NativePriceCurrency är den som köpet gjordes i.
+  const byCurrency = top(mine, p => p.NativePriceCurrency, 1)[0]?.name || base;
+  const rate = byCurrency === base ? 1 : mine.find(p => p.NativePriceCurrency === byCurrency).rate;
+  const total = sum(mine, p => p.qty * p.price) / rate;
+  const priced = mine.filter(p => p.price > 0);
+  const pricedQty = sum(priced, p => p.qty);
+
+  // Restaurangflaskor ligger redan bland inköpen; här plockas bara deras andel ut.
+  const key = (wine, d, store) => `${wine}|${d?.y}-${d?.m}-${d?.d}|${store}`;
+  const price = new Map(mine.map(p => [key(p.iWine, p.bought, p.StoreName), p.price]));
+  const eaten = bottles.filter(b => b.bought?.y === year && (b.ShortType === 'Restaurant' || isRestaurant(b.Store)));
+  return {
+    regions: top(mine, region, 3), grapes: top(mine, p => p.MasterVarietal, 3),
+    currency: byCurrency, total, bottles: sum(mine, p => p.qty), average: pricedQty ? total / pricedQty : 0,
+    unpriced: sum(mine, p => p.qty) - pricedQty,
+    restaurant: sum(eaten, b => b.qty * (price.get(key(b.iWine, b.bought, b.Store)) || 0)) / rate,
+    converted: mine.some(p => p.NativePriceCurrency !== byCurrency),
+  };
+}
+
+const region = x => (known(x.Region) ? x.Region : x.Country);
+
+function consumption({ bottles }, year) {
+  const drank = bottles.filter(b => b.gone?.y === year && DRANK.has(b.ShortType));
+  const weekdays = Array(7).fill(0), months = Array(12).fill(0);
+  for (const b of drank) {
+    weekdays[(new Date(b.gone.y, b.gone.m - 1, b.gone.d).getDay() + 6) % 7] += b.qty; // måndag = 0
+    months[b.gone.m - 1] += b.qty;
+  }
+  return {
+    drank: sum(drank, b => b.qty), regions: top(drank, region), grapes: top(drank, b => b.MasterVarietal),
+    regionCount: new Set(drank.map(region).filter(known)).size, weekdays, months,
+  };
+}
+
+function community({ notes }, year) {
+  const mine = notes.filter(n => n.tasted?.y === year);
+  const rated = mine.filter(n => n.rating > 0).sort((a, b) => b.rating - a.rating);
+  const best = rated[0];
+  return {
+    notes: mine.length, written: mine.filter(n => n.TastingNotes?.trim()).length,
+    best: best && { vintage: vintage(best.Vintage), wine: best.Wine, rating: best.rating, crowd: num(best.CScore),
+      others: num(best.CNotes) > 1, quote: best.TastingNotes?.trim() || '', tied: rated.filter(n => n.rating === best.rating).length - 1 },
+  };
+}
+
+function persona({ drank, grapes, regions, regionCount, cellar: c }) {
+  if (c.added - c.removed >= 12 && c.added >= 1.6 * c.removed) return { type: 'collector' };
+  if (!drank) return { type: 'patient' };
+  const [g] = grapes, [r] = regions;
+  if (g && g.count / drank >= 0.25 && !/blend/i.test(g.name)) return { type: 'grape', name: g.name };
+  if (r && r.count / drank >= 0.35) return { type: 'region', name: r.name };
+  if (drank >= 8 && regionCount / drank >= 0.4) return { type: 'explorer' };
+  return { type: 'bonvivant' };
+}
+
+// CellarTracker använder 1001 för årgångslösa viner.
+const vintage = v => (num(v) > 1700 ? String(num(v)) : '');

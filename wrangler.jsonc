@@ -1,0 +1,6 @@
+{
+  "name": "vinaret",
+  "compatibility_date": "2026-12-01",
+  // Bara statiska filer: ingen serverkod och därmed ingen plats där lösenord kan hamna.
+  "assets": { "directory": "./public" }
+}
