@@ -5,6 +5,8 @@ const WINES = [
   ['Domaine Exemple Bourgogne Rouge', 'Burgundy', 'France', 'Pinot Noir', 390, 6], ['Domaine Exemple Mâcon-Villages', 'Burgundy', 'France', 'Chardonnay', 260, 6],
   ['Podere Prova Chianti Classico', 'Tuscany', 'Italy', 'Sangiovese', 230, 5], ['Weingut Muster Riesling Kabinett', 'Mosel', 'Germany', 'Riesling', 190, 5],
   ['Château Fictif Haut-Médoc', 'Bordeaux', 'France', 'Red Bordeaux Blend', 310, 4], ['Bodega Ficticia Rioja Reserva', 'La Rioja', 'Spain', 'Tempranillo', 210, 3],
+  // Weight 0: only bought in the latest year, so that there is something new to discover.
+  ['Quinta Exemplo Tinto', 'Douro', 'Portugal', 'Touriga Nacional', 200, 0], ['Weingut Muster Federspiel', 'Wachau', 'Austria', 'Grüner Veltliner', 230, 0],
 ];
 
 export function demoData(thisYear = new Date().getFullYear()) {
@@ -16,7 +18,7 @@ export function demoData(thisYear = new Date().getFullYear()) {
   for (let y = thisYear - 6; y <= thisYear; y++) {
     const orders = y === thisYear ? 26 : 34 + Math.floor(rnd() * 12);
     for (let o = 0; o < orders; o++) {
-      const i = pool[Math.floor(rnd() * pool.length)], [Wine, Region, Country, MasterVarietal, cost] = WINES[i];
+      const i = y === thisYear && o % 6 === 0 ? 10 + (o / 6) % 2 : pool[Math.floor(rnd() * pool.length)], [Wine, Region, Country, MasterVarietal, cost] = WINES[i];
       const date = `${y}-${pad(1 + Math.floor(rnd() * 12))}-${pad(1 + Math.floor(rnd() * 28))}`;
       const qty = 1 + Math.floor(rnd() * 4), restaurant = rnd() < 0.04, eur = rnd() < 0.15;
       const store = restaurant ? 'Restaurant' : 'Example Wines', Vintage = String(y - 3 - Math.floor(rnd() * 4));

@@ -82,6 +82,12 @@ button{cursor:pointer}
 .rack{width:100%;margin-bottom:12px}.rack path{fill:#94505a}.rack path:first-child{fill:var(--blush)}
 .group{display:grid;gap:12px}.group h3{font-size:1.25rem}
 .cream .bars svg{fill:#b4a69b}.cream .bars .lead svg{fill:var(--wine)}
+.chips{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.chips li{padding:7px 14px;border-radius:99px;background:var(--wine);color:#fff;font-weight:500}.chips .more{padding-inline:4px;background:none;color:inherit}
+.wine-name{font-size:1.5rem}
+.versus{display:grid;grid-template-columns:1fr 1fr;gap:10px}.versus div{padding:14px;border-radius:12px;background:#ffffff14}
+.versus dt{font-size:.9rem}.versus dd{font:500 1.3rem/1.2 var(--serif);overflow-wrap:break-word}
+.versus .now{background:var(--blush);color:#34141c}
 .best{display:flex;gap:18px;align-items:center}
 .score{flex:none;display:grid;place-items:center;width:92px;height:92px;border-radius:50%;background:var(--blush);color:#34141c;font:600 2.3rem var(--serif)}
 .best h3{font-size:1.4rem;line-height:1.2}

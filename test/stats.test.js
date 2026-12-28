@@ -4,7 +4,7 @@ import { parseCsv, num, dateParser } from '../public/js/csv.js';
 import { prepare, compute, selectableYears } from '../public/js/stats.js';
 import { encodeParam } from '../public/js/cellartracker.js';
 import { demoData } from '../public/js/demo.js';
-import { LANGUAGES, DEFAULT, setLanguage, L, money } from '../public/js/i18n.js';
+import { LANGUAGES, DEFAULT, setLanguage, L, money, duration } from '../public/js/i18n.js';
 
 const bottle = o => ({ BottleState: '1', iWine: '1', Vintage: '2020', Wine: 'A', Region: 'Piedmont', Country: 'Italy', MasterVarietal: 'Nebbiolo',
   Quantity: '1', Store: 'S', PurchaseDate: '2025-03-01', DeliveryDate: '2025-03-01', ConsumptionDate: '', ShortType: '', ...o });
@@ -53,9 +53,32 @@ test('vintage 1001 is hidden and an empty account does not crash', () => {
   assert.equal(s.community.best.vintage, '');
   assert.equal(run({}).persona.type, 'patient');
 });
+const drunk = o => bottle({ BottleState: '0', ShortType: 'Drank', ConsumptionDate: '2026-06-01', ...o });
+test('wait: longest time between purchase and opening', () => {
+  const w = run({ bottles: [drunk({ PurchaseDate: '2019-06-01', Wine: 'Old' }), drunk({ PurchaseDate: '2026-05-31' }), drunk({ PurchaseDate: '2010-01-01', ShortType: 'Sold' })] }).wait;
+  assert.deepEqual([w.wine, w.days, w.bought, w.average], ['Old', 2557, 2019, 1279]);
+  assert.equal(run({ bottles: [drunk({ PurchaseDate: '2026-05-31' })] }).wait, null);
+});
+test('firsts: only regions and grapes never opened before, and none in the first year', () => {
+  const old = drunk({ ConsumptionDate: '2024-01-01' }), fresh = drunk({ Region: 'Douro' });
+  assert.deepEqual(run({ bottles: [old, drunk(), fresh] }).firsts, { regions: ['Douro'], grapes: [] });
+  assert.equal(run({ bottles: [fresh] }).firsts, null);
+  assert.equal(run({ bottles: [old, drunk()] }).firsts, null);
+});
+test('before: favorites from the previous year', () => {
+  assert.deepEqual(run({ bottles: [drunk({ ConsumptionDate: '2025-02-01', Region: 'Rioja' }), drunk()] }).before, { year: 2025, region: 'Rioja', grape: 'Nebbiolo' });
+  assert.equal(run({ bottles: [drunk()] }).before, null);
+});
+test('crowd: average gap ignores wines nobody else scored and needs three wines', () => {
+  const note = (Rating, CScore, CNotes = '5') => ({ TastingDate: '2026-01-01', Rating, CScore, CNotes, Wine: Rating, Vintage: '2020' });
+  const c = run({ notes: [note('90', '92,5'), note('88', '90'), note('91', '91'), note('99', '80', '1'), note('', '90')] }).crowd;
+  assert.deepEqual([c.wines, c.gap, c.most.wine], [3, -1.5, '90']);
+  assert.equal(run({ notes: [note('90', '92'), note('88', '90')] }).crowd, null);
+});
 test('demo data fills every card', () => {
   const s = compute(prepare(demoData(2026)), 2026);
   assert.ok(s.drank > 20 && s.cellar.end > 0 && s.spend.total > 0 && s.community.best && s.spend.regions.length === 3 && s.spend.grapes.length === 3);
+  assert.ok(s.wait && s.firsts?.regions.length && s.firsts.grapes.length && s.before && s.crowd);
 });
 test('languages: every file has the same keys as English', () => {
   const shape = (o, path = '') => Object.entries(o).flatMap(([k, v]) => (['regionNames', 'grapeNames'].includes(k) ? []
@@ -69,7 +92,16 @@ test('languages: English is the default and the fallback for unknown choices', (
   assert.equal(L.name, 'Svenska');
   assert.match(money(25343, 'SEK'), /^25\s300\skr$/);
   setLanguage('en');
-  assert.match(money(25343, 'SEK'), /25,300/);
+  for (const kronor of ['SEK', 'NOK', 'DKK']) assert.equal(money(25343, kronor), '25,300\u00a0kr');
+  assert.equal(money(25343, 'USD'), '$25,300');
+  assert.equal(money(345, 'EUR'), '€345');
+});
+test('durations use the largest sensible unit', () => {
+  setLanguage('en');
+  assert.deepEqual([2557, 366, 120, 1, 0].map(d => duration(d).join(' ')), ['7 years', '1 year', '4 months', '1 day', '0 days']);
+  setLanguage('sv');
+  assert.equal(duration(912).join(' '), '2,5 år');
+  setLanguage('en');
 });
 test('languages: index.html has the same English text as the language file', async () => {
   const html = await (await import('node:fs/promises')).readFile(new URL('../public/index.html', import.meta.url), 'utf8');

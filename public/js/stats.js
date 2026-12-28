@@ -41,7 +41,11 @@ export function compute(data, year) {
     cellar: cellar(data, year),
     spend: spend(data, year),
     ...consumption(data, year),
+    wait: wait(data, year),
+    firsts: firsts(data, year),
+    before: before(data, year),
     community: community(data, year),
+    crowd: crowd(data, year),
     get persona() { return persona(this); },
   };
 }
@@ -83,8 +87,35 @@ function spend({ bottles, purchases }, year) {
 
 const region = x => (known(x.Region) ? x.Region : x.Country);
 
-function consumption({ bottles }, year) {
-  const drank = bottles.filter(b => b.gone?.y === year && DRANK.has(b.ShortType));
+const drankWhen = ({ bottles }, test) => bottles.filter(b => b.gone && test(b.gone.y) && DRANK.has(b.ShortType));
+const day = d => Date.UTC(d.y, d.m - 1, d.d) / 864e5;
+
+// The bottle that waited longest between purchase and opening.
+function wait(data, year) {
+  const waited = drankWhen(data, y => y === year).filter(b => b.bought).map(b => ({ b, days: day(b.gone) - day(b.bought) })).filter(w => w.days >= 0);
+  if (!waited.length) return null;
+  const { b, days } = waited.reduce((a, w) => (w.days > a.days ? w : a));
+  if (days < 90) return null; // too short to be worth a card
+  return { vintage: vintage(b.Vintage), wine: b.Wine, days, bought: b.bought.y, average: sum(waited, w => w.days * w.b.qty) / sum(waited, w => w.b.qty) };
+}
+
+// Regions and grapes that don't appear among bottles opened in earlier years.
+function firsts(data, year) {
+  const now = drankWhen(data, y => y === year), earlier = drankWhen(data, y => y < year);
+  if (!earlier.length) return null; // everything would be new in the first year
+  const fresh = key => { const seen = new Set(earlier.map(key)); return top(now.filter(b => !seen.has(key(b))), key, Infinity).map(x => x.name); };
+  const regions = fresh(region), grapes = fresh(b => b.MasterVarietal);
+  return regions.length + grapes.length ? { regions, grapes } : null;
+}
+
+// Last year's favorites, for comparison.
+function before(data, year) {
+  const last = consumption(data, year - 1);
+  return last.regions[0] && last.grapes[0] ? { year: year - 1, region: last.regions[0].name, grape: last.grapes[0].name } : null;
+}
+
+function consumption(data, year) {
+  const drank = drankWhen(data, y => y === year);
   const weekdays = Array(7).fill(0), months = Array(12).fill(0);
   for (const b of drank) {
     weekdays[(new Date(b.gone.y, b.gone.m - 1, b.gone.d).getDay() + 6) % 7] += b.qty; // Monday = 0
@@ -105,6 +136,15 @@ function community({ notes }, year) {
     best: best && { vintage: vintage(best.Vintage), wine: best.Wine, rating: best.rating, crowd: num(best.CScore),
       others: num(best.CNotes) > 1, quote: best.TastingNotes?.trim() || '', tied: rated.filter(n => n.rating === best.rating).length - 1 },
   };
+}
+
+// How your scores compare with the community's, for wines that others have scored too.
+function crowd({ notes }, year) {
+  const both = notes.filter(n => n.tasted?.y === year && n.rating > 0 && num(n.CScore) > 0 && num(n.CNotes) > 1).map(n => ({ n, gap: n.rating - num(n.CScore) }));
+  if (both.length < 3) return null; // too few to say anything
+  const { n } = both.reduce((a, x) => (Math.abs(x.gap) > Math.abs(a.gap) ? x : a));
+  return { wines: both.length, gap: Math.round(10 * sum(both, x => x.gap) / both.length) / 10,
+    most: { vintage: vintage(n.Vintage), wine: n.Wine, rating: n.rating, crowd: num(n.CScore) } };
 }
 
 function persona({ drank, grapes, regions, regionCount, cellar: c }) {
