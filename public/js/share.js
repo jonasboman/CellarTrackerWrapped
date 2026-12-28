@@ -1,5 +1,5 @@
 import { bottlePath, summaryRows } from './cards.js';
-import { persona } from './text.js';
+import { L, persona } from './i18n.js';
 
 export async function saveImage(stats, withSpend) {
   await Promise.all([document.fonts.load('600 100px Lora'), document.fonts.load('500 40px Figtree')]);
@@ -14,7 +14,7 @@ export async function saveImage(stats, withSpend) {
   });
   c.restore();
 
-  c.fillStyle = '#f3b5a5'; c.font = '500 44px Figtree'; c.fillText(`Mitt vinår ${stats.year}`, 100, 480);
+  c.fillStyle = '#f3b5a5'; c.font = '500 44px Figtree'; c.fillText(L.share.title(stats.year), 100, 480);
   c.fillStyle = '#faf9f6';
   let y = wrap(c, persona(stats.persona)[0], 100, 600, 880, 104) + 110;
   const rows = summaryRows(stats, withSpend), step = Math.min(160, (1740 - y) / rows.length);
@@ -24,10 +24,10 @@ export async function saveImage(stats, withSpend) {
     c.fillStyle = '#faf9f6'; fit(c, v, 560, 54); c.textAlign = 'right'; c.fillText(v, 980, y + 20); c.textAlign = 'left';
     y += step;
   }
-  c.fillStyle = '#e2d3cf'; c.font = '500 34px Figtree'; c.fillText('Vinåret', 100, 1830);
+  c.fillStyle = '#e2d3cf'; c.font = '500 34px Figtree'; c.fillText(L.brand, 100, 1830);
 
   const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
-  const file = new File([blob], `vinaret-${stats.year}.png`, { type: 'image/png' });
+  const file = new File([blob], `${L.share.file}-${stats.year}.png`, { type: 'image/png' });
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
     try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; }
   }

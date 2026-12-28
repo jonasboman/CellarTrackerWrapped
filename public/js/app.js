@@ -3,33 +3,66 @@ import { prepare, compute, selectableYears } from './stats.js';
 import { demoData } from './demo.js';
 import { buildCards, h } from './cards.js';
 import { saveImage } from './share.js';
+import { L, LANGUAGES, setLanguage } from './i18n.js';
 
 const $ = id => document.getElementById(id);
 const show = id => { for (const v of ['start', 'loading', 'story']) $(v).hidden = v !== id; };
-let data, stats, cards = [], index = 0, demo = false, showSpend = true;
+let data, stats, cards = [], index = 0, demo = false, showSpend = true, error = '';
+
+const showError = key => { error = key; $('error').textContent = key && L.errors[key]; };
+
+function useLanguage(code) {
+  const chosen = setLanguage(code);
+  document.documentElement.lang = chosen;
+  document.title = L.brand;
+  document.querySelector('meta[name=description]').content = L.page.description;
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = el.dataset.t === 'brand' ? L.brand : L.page[el.dataset.t]; });
+  document.querySelectorAll('[data-t-label]').forEach(el => el.setAttribute('aria-label', L.page[el.dataset.tLabel]));
+  $('language').value = chosen;
+  showError(error);
+  if (stats) render(index);
+}
+
+// localStorage kan vara avstängt; då gäller valet bara tills sidan laddas om.
+const saved = { get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* valfritt */ } } };
+
+$('language').replaceChildren(...Object.entries(LANGUAGES).map(([code, l]) => h('option', { value: code, lang: code }, l.name)));
+$('language').addEventListener('change', e => { saved.set('language', e.target.value); useLanguage(e.target.value); });
+$('spend').checked = saved.get('showSpend') !== 'no';
+$('spend').addEventListener('change', e => {
+  showSpend = e.target.checked;
+  saved.set('showSpend', showSpend ? 'yes' : 'no');
+  if (!stats) return;
+  const current = cards[index].name, fallback = index;
+  render(index);
+  const same = cards.findIndex(c => c.name === current);
+  go(same < 0 ? Math.min(fallback, cards.length - 1) : same);
+});
+document.querySelectorAll('.gear').forEach(b => b.addEventListener('click', () => { $('year-row').hidden = !stats; $('settings').showModal(); }));
+$('settings-close').addEventListener('click', () => $('settings').close());
+$('settings').addEventListener('click', e => { if (e.target === $('settings')) $('settings').close(); });
 
 $('login').addEventListener('submit', async e => {
   e.preventDefault();
   const user = $('handle').value.trim(), password = $('password').value;
   $('password').value = '';
-  $('error').textContent = '';
+  showError('');
   show('loading');
   try { open(await fetchAll(user, password), false); }
   catch (err) {
     show('start');
-    $('error').textContent = err instanceof LoginError
-      ? 'CellarTracker kände inte igen uppgifterna. Kontrollera handle och lösenord och försök igen.'
-      : 'Det gick inte att hämta din data från CellarTracker. Vänta en stund och försök igen.';
+    showError(err instanceof LoginError ? 'login' : 'fetch');
     $('password').focus();
   }
 });
-$('demo').addEventListener('click', () => open(demoData(), true));
+$('demo').addEventListener('click', () => { showError(''); open(demoData(), true); });
 
 function open(raw, isDemo) {
   demo = isDemo; showSpend = $('spend').checked;
   data = prepare(raw);
   const years = selectableYears(data, new Date().getFullYear());
-  if (!years.length) { show('start'); $('error').textContent = 'Kontot har inga köp, druckna flaskor eller vinnoter från de senaste åren.'; return; }
+  if (!years.length) { show('start'); showError('empty'); return; }
   $('year').replaceChildren(...years.map(y => h('option', { value: y }, String(y))));
   show('story');
   start(years[0]);
@@ -37,12 +70,18 @@ function open(raw, isDemo) {
 
 function start(year) {
   stats = compute(data, year);
+  render(0);
+}
+
+function render(i) {
+  const withSpend = $('share-spend')?.checked;
   cards = buildCards(stats, { showSpend, demo });
   $('cards').replaceChildren(...cards.map(c => c.el));
   $('progress').replaceChildren(...cards.map(() => h('i')));
-  $('save')?.addEventListener('click', () => saveImage(stats, $('share-spend')?.checked));
-  $('restart')?.addEventListener('click', () => { data = stats = null; $('cards').replaceChildren(); show('start'); });
-  go(0);
+  if (withSpend && $('share-spend')) $('share-spend').checked = true;
+  $('save').addEventListener('click', () => saveImage(stats, $('share-spend')?.checked));
+  $('restart').addEventListener('click', () => { data = stats = null; $('cards').replaceChildren(); show('start'); });
+  go(Math.min(i, cards.length - 1));
 }
 
 function go(i) {
@@ -52,10 +91,10 @@ function go(i) {
   [...$('progress').children].forEach((x, j) => x.classList.toggle('done', j <= i));
   $('stage').dataset.tone = cards[i].el.classList.contains('cream') ? 'light' : 'dark';
   $('prev').disabled = i === 0; $('next').disabled = i === cards.length - 1;
-  $('position').textContent = `${cards[i].name}, kort ${i + 1} av ${cards.length}`;
+  $('position').textContent = L.position(cards[i].name, i + 1, cards.length);
 }
 
-$('year').addEventListener('change', e => { start(+e.target.value); e.target.blur(); });
+$('year').addEventListener('change', e => start(+e.target.value));
 $('prev').addEventListener('click', () => go(index - 1));
 $('next').addEventListener('click', () => go(index + 1));
 $('cards').addEventListener('click', e => {
@@ -64,7 +103,9 @@ $('cards').addEventListener('click', e => {
   go(index + (e.clientX - box.left < box.width * 0.3 ? -1 : 1));
 });
 addEventListener('keydown', e => {
-  if ($('story').hidden || e.target.matches('select, input')) return;
+  if ($('story').hidden || $('settings').open || e.target.matches('input')) return;
   if (e.key === 'ArrowRight') go(index + 1);
   if (e.key === 'ArrowLeft') go(index - 1);
 });
+
+useLanguage(saved.get('language'));

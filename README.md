@@ -1,8 +1,10 @@
-# Vinåret
+# CellarTracker Wrapped
 
-Ditt vinår som en bläddringsbar berättelse: vad du köpte, drack och har kvar i källaren, baserat på din data i CellarTracker.
+Appen ligger på https://cellartracker-wrapped.jonas-boman.workers.dev.
 
-Vinåret är ett fristående projekt utan koppling till CellarTracker.
+Ditt år i vin som en bläddringsbar berättelse: vad du köpte, drack och har kvar i källaren, baserat på din data i CellarTracker.
+
+Inofficiellt och fristående projekt utan koppling till CellarTracker.
 
 ## Så fungerar det
 
@@ -20,7 +22,7 @@ npm run dev
 npm test
 ```
 
-Appen öppnas på http://localhost:8787. Om servern på Windows stannar med `SQLITE_CANTOPEN` är sökvägen troligen för lång. Kör då `npm run dev -- --persist-to C:/tmp/vinaret`.
+Appen öppnas på http://localhost:8787. Om servern på Windows stannar med `SQLITE_CANTOPEN` är sökvägen troligen för lång. Kör då `npm run dev -- --persist-to C:/tmp/wrapped`.
 
 ## Publicera
 
@@ -39,8 +41,13 @@ Filerna i `public/` läggs upp på Cloudflare enligt `wrangler.jsonc`.
 | `public/js/csv.js` | Tolkning av CSV, tal och datum |
 | `public/js/stats.js` | Alla beräkningar |
 | `public/js/cards.js` | Korten och diagrammen |
-| `public/js/text.js` | Översättningar och vinpersonligheter |
+| `public/js/i18n.js` | Språkval och formatering av tal och belopp |
+| `public/js/lang/` | En språkfil per språk, `en.js` är standard |
 | `public/js/share.js` | Delningsbilden |
 | `public/js/demo.js` | Påhittad exempeldata |
+
+## Språk
+
+Engelska är standard och svenska går att välja i appen. Valet sparas i webbläsaren. För att lägga till ett språk kopierar du `public/js/lang/en.js`, översätter värdena och lägger till filen i `LANGUAGES` i `public/js/i18n.js`. Testerna kontrollerar att alla nycklar finns med.
 
 Typsnitten Lora och Figtree har egna licenser i `public/fonts/`.

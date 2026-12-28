@@ -19,7 +19,7 @@ export function demoData(thisYear = new Date().getFullYear()) {
       const i = pool[Math.floor(rnd() * pool.length)], [Wine, Region, Country, MasterVarietal, cost] = WINES[i];
       const date = `${y}-${pad(1 + Math.floor(rnd() * 12))}-${pad(1 + Math.floor(rnd() * 28))}`;
       const qty = 1 + Math.floor(rnd() * 4), restaurant = rnd() < 0.04, eur = rnd() < 0.15;
-      const store = restaurant ? 'Restaurant' : 'Exempelbutiken', Vintage = String(y - 3 - Math.floor(rnd() * 4));
+      const store = restaurant ? 'Restaurant' : 'Example Wines', Vintage = String(y - 3 - Math.floor(rnd() * 4));
       const price = Math.round(cost * (0.8 + rnd() * 0.6) * (restaurant ? 2 : 1)), iWine = `${i}-${Vintage}`;
       const n = restaurant ? 1 : qty;
       purchases.push({ iWine, Region, Country, MasterVarietal, PurchaseDate: date, StoreName: store, Currency: 'SEK', ExchangeRate: eur ? '11,3' : '1', Price: String(price),
@@ -34,7 +34,7 @@ export function demoData(thisYear = new Date().getFullYear()) {
           Object.assign(b, { BottleState: '0', ShortType: restaurant ? 'Restaurant' : rnd() < 0.06 ? 'Gifted' : 'Drank',
             ConsumptionDate: `${gone.getFullYear()}-${pad(gone.getMonth() + 1)}-${pad(gone.getDate())}` });
           if (rnd() < 0.14) notes.push({ iWine, Vintage, Wine, TastingDate: b.ConsumptionDate, Rating: String(86 + Math.floor(rnd() * 11)),
-            CScore: (88 + rnd() * 5).toFixed(1).replace('.', ','), CNotes: '12', TastingNotes: rnd() < 0.8 ? 'Körsbär, rosor och en lång, frisk avslutning.' : '' });
+            CScore: (88 + rnd() * 5).toFixed(1).replace('.', ','), CNotes: '12', TastingNotes: rnd() < 0.8 ? 'Cherries, roses and a long, fresh finish.' : '' });
         }
         bottles.push(b);
       }

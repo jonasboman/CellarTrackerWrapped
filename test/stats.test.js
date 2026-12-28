@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { parseCsv, num, dateParser } from '../public/js/csv.js';
 import { prepare, compute, selectableYears } from '../public/js/stats.js';
 import { demoData } from '../public/js/demo.js';
+import { LANGUAGES, DEFAULT, setLanguage, L, money } from '../public/js/i18n.js';
 
 const bottle = o => ({ BottleState: '1', iWine: '1', Vintage: '2020', Wine: 'A', Region: 'Piedmont', Country: 'Italy', MasterVarietal: 'Nebbiolo',
   Quantity: '1', Store: 'S', PurchaseDate: '2025-03-01', DeliveryDate: '2025-03-01', ConsumptionDate: '', ShortType: '', ...o });
@@ -54,4 +55,24 @@ test('årgång 1001 visas inte, och tomt konto kraschar inte', () => {
 test('demodata ger innehåll till alla kort', () => {
   const s = compute(prepare(demoData(2026)), 2026);
   assert.ok(s.drank > 20 && s.cellar.end > 0 && s.spend.total > 0 && s.community.best && s.spend.regions.length === 3 && s.spend.grapes.length === 3);
+});
+test('språk: alla språkfiler har samma nycklar som engelskan', () => {
+  const shape = (o, path = '') => Object.entries(o).flatMap(([k, v]) => (['regionNames', 'grapeNames'].includes(k) ? []
+    : v && typeof v === 'object' ? [`${path}${k}:${Array.isArray(v) ? v.length : ''}`, ...shape(v, `${path}${k}.`)] : `${path}${k}:${typeof v}`)).sort();
+  for (const lang of Object.values(LANGUAGES)) assert.deepEqual(shape(lang), shape(LANGUAGES.en));
+});
+test('språk: engelska är standard och okända val faller tillbaka dit', () => {
+  assert.equal(DEFAULT, 'en');
+  for (const v of [null, 'xx', 'constructor']) assert.equal(setLanguage(v), 'en');
+  setLanguage('sv');
+  assert.equal(L.name, 'Svenska');
+  assert.match(money(25343, 'SEK'), /^25\s300\skr$/);
+  setLanguage('en');
+  assert.match(money(25343, 'SEK'), /25,300/);
+});
+test('språk: index.html har samma engelska text som språkfilen', async () => {
+  const html = await (await import('node:fs/promises')).readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+  const { page, brand } = LANGUAGES.en;
+  for (const [, key, text] of html.matchAll(/data-t="(\w+)">([^<]*)</g)) assert.equal(text, key === 'brand' ? brand : page[key]);
+  for (const [, key, text] of html.matchAll(/data-t-label="(\w+)" aria-label="([^"]*)"/g)) assert.equal(text, page[key]);
 });

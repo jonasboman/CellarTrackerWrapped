@@ -1,4 +1,4 @@
-import * as t from './text.js';
+import * as t from './i18n.js';
 
 // Allt innehåll sätts som text, aldrig som HTML, eftersom vinnamn och noter kommer utifrån.
 const SVG = new Set(['svg', 'path', 'rect', 'text', 'g', 'line', 'title']);
@@ -43,79 +43,75 @@ function columns(values, labels, lead, describe, valueLabels = [lead]) {
 const figure = (value, label) => h('div', { class: 'figure' }, h('dt', {}, label), h('dd', {}, value));
 const wine = w => [w.vintage, w.wine].filter(Boolean).join(' ');
 const card = (theme, chapter, ...content) => h('section', { class: `card ${theme}` }, chapter && h('p', { class: 'chapter' }, chapter), ...content);
-const hero = (value, unit) => h('p', { class: 'hero' }, h('strong', {}, value), unit && h('span', {}, unit));
+const hero = (value, unit) => h('p', { class: 'hero' }, h('strong', { class: value.length > 9 && 'long' }, value), unit && h('span', {}, unit));
 
 export function buildCards(s, { showSpend, demo }) {
-  const cards = [];
-  cards.push({ name: 'Start', el: card('wine intro', null,
+  const { L } = t, cards = [];
+  cards.push({ name: L.intro.name, el: card('wine intro', null,
     h('svg', { class: 'rack', viewBox: '0 0 300 150', 'aria-hidden': 'true' },
-      [[0, 0, 300], [34, 42, 236], [0, 84, 268], [58, 126, 190]].map(([x, y, L], i) => h('path', { style: `--i:${i}`, transform: `translate(${x} ${y})`, d: bottlePath(L, 24) }))),
-    h('h2', {}, `Ditt vinår ${s.year}`),
-    h('p', { class: 'lede' }, 'Det du köpte, det du drack och det som ligger kvar och väntar.'),
-    demo && h('p', { class: 'note' }, 'Exempel med påhittade siffror')) });
+      [[0, 0, 300], [34, 42, 236], [0, 84, 268], [58, 126, 190]].map(([x, y, len], i) => h('path', { style: `--i:${i}`, transform: `translate(${x} ${y})`, d: bottlePath(len, 24) }))),
+    h('h2', {}, L.intro.title(s.year)), h('p', { class: 'lede' }, L.intro.lede), demo && h('p', { class: 'note' }, L.intro.demo)) });
 
-  const c = s.cellar, direction = c.change < 0 ? 'Källaren krympte' : c.change > 0 ? 'Källaren växte' : 'Källaren stod still';
-  cards.push({ name: 'Innehav', el: card('night', 'Innehav', h('h2', {}, direction),
-    hero(`${c.change > 0 ? '+' : c.change < 0 ? '−' : ''}${t.n(Math.abs(c.change))}`, Math.abs(c.change) === 1 ? 'flaska' : 'flaskor'),
-    columns(c.history.map(x => x.count), c.history.map(x => `${x.year}`), c.history.length - 1, (i, v) => `${c.history[i].year}: ${t.bottles(v)}`,
-      [c.history.length - 2, c.history.length - 1]),
-    h('dl', { class: 'figures' }, figure(t.n(c.added), 'in i källaren'), figure(t.n(c.removed), 'ut ur källaren'), figure(t.n(c.end), 'ligger kvar')),
-    h('p', { class: 'note' }, 'Ut räknar allt som lämnat källaren, även sålt och bortgivet.')) });
+  const c = s.cellar, last = c.history.length - 1;
+  cards.push({ name: L.chapters.cellar, el: card('night', L.chapters.cellar, h('h2', {}, c.change < 0 ? L.cellar.shrank : c.change > 0 ? L.cellar.grew : L.cellar.same),
+    hero(`${c.change > 0 ? '+' : c.change < 0 ? '−' : ''}${t.n(Math.abs(c.change))}`, L.bottleUnit(Math.abs(c.change))),
+    columns(c.history.map(x => x.count), c.history.map(x => `${x.year}`), last, (i, v) => `${c.history[i].year}: ${t.bottles(v)}`, [last - 1, last]),
+    h('dl', { class: 'figures' }, figure(t.n(c.added), L.cellar.added), figure(t.n(c.removed), L.cellar.removed), figure(t.n(c.end), L.cellar.left)),
+    h('p', { class: 'note' }, L.cellar.note)) });
 
   const p = s.spend;
-  if (showSpend && p.bottles) cards.push({ name: 'Inköp', el: card('wine', 'Inköp', h('h2', {}, 'Så mycket kostade vinåret'),
+  if (showSpend && p.bottles) cards.push({ name: L.chapters.purchases, el: card('wine', L.chapters.purchases, h('h2', {}, L.spend.title),
     hero(t.money(p.total, p.currency)),
-    h('dl', { class: 'figures' }, figure(t.n(p.bottles), p.bottles === 1 ? 'flaska köpt' : 'flaskor köpta'), figure(t.money(p.average, p.currency), 'i snitt per flaska'),
-      figure(t.money(p.restaurant, p.currency), 'på restaurang')),
-    h('p', { class: 'note' }, [p.converted && 'Köp i andra valutor är omräknade med CellarTrackers kurs.',
-      p.unpriced && `${t.bottles(p.unpriced)} utan pris ingår inte i summan.`, 'Beloppet delas inte om du inte väljer det.'].filter(Boolean).join(' '))) });
+    h('dl', { class: 'figures' }, figure(t.n(p.bottles), L.spend.bought(p.bottles)), figure(t.money(p.average, p.currency), L.spend.average),
+      figure(t.money(p.restaurant, p.currency), L.spend.restaurant)),
+    h('p', { class: 'note' }, [p.converted && L.spend.converted, p.unpriced && L.spend.unpriced(t.n(p.unpriced), p.unpriced), L.spend.privacy].filter(Boolean).join(' '))) });
 
   if (p.regions[0] || p.grapes[0]) {
     const [r] = p.regions, [g] = p.grapes;
-    cards.push({ name: 'Inköpsfavoriter', el: card('cream', 'Inköp', h('h2', {}, r ? `Mest köpt: ${t.region(r.name)}` : `Mest köpt: ${t.grape(g.name)}`),
-      r && h('div', { class: 'group' }, h('h3', {}, 'Regioner'), bottleBars(p.regions, t.region)),
-      g && h('div', { class: 'group' }, h('h3', {}, 'Druvor och blends'), bottleBars(p.grapes, t.grape)),
-      h('p', { class: 'note' }, 'Antal köpta flaskor.')) });
+    cards.push({ name: L.favorites.name, el: card('cream', L.chapters.purchases, h('h2', {}, L.favorites.title(r ? t.region(r.name) : t.grape(g.name))),
+      r && h('div', { class: 'group' }, h('h3', {}, L.favorites.regions), bottleBars(p.regions, t.region)),
+      g && h('div', { class: 'group' }, h('h3', {}, L.favorites.grapes), bottleBars(p.grapes, t.grape)),
+      h('p', { class: 'note' }, L.favorites.note)) });
   }
 
   if (s.drank) {
-    const [r] = s.regions, [g] = s.grapes, share = x => `${Math.round(100 * x.count / s.drank)} %`;
-    if (r) cards.push({ name: 'Region', el: card('night', 'Konsumtion', h('h2', {}, `${t.region(r.name)} i glaset`),
-      h('p', { class: 'lede' }, `Du drack ${t.bottles(s.drank)} ${s.year}. ${share(r)} kom från ${t.region(r.name)}.`), bottleBars(s.regions, t.region)) });
-    if (g) cards.push({ name: 'Druva', el: card('wine', 'Konsumtion', h('h2', {}, `Årets druva: ${t.grape(g.name)}`),
-      h('p', { class: 'lede' }, `${t.bottles(g.count)}, alltså ${share(g)} av allt du drack.`), bottleBars(s.grapes, t.grape)) });
+    const [r] = s.regions, [g] = s.grapes, share = x => t.percent(x.count / s.drank);
+    if (r) cards.push({ name: L.regions.name, el: card('night', L.chapters.drinking, h('h2', {}, L.regions.title(t.region(r.name))),
+      h('p', { class: 'lede' }, L.regions.lede(t.bottles(s.drank), s.year, share(r), t.region(r.name))), bottleBars(s.regions, t.region)) });
+    if (g) cards.push({ name: L.grapes.name, el: card('wine', L.chapters.drinking, h('h2', {}, L.grapes.title(t.grape(g.name))),
+      h('p', { class: 'lede' }, L.grapes.lede(t.bottles(g.count), share(g))), bottleBars(s.grapes, t.grape)) });
     const day = s.weekdays.indexOf(Math.max(...s.weekdays)), month = s.months.indexOf(Math.max(...s.months));
-    cards.push({ name: 'Rytm', el: card('cream', 'Konsumtion', h('h2', {}, `Du är en ${t.WEEKDAYS[day]}smänniska`),
-      h('p', { class: 'lede' }, `Så många flaskor öppnade du per veckodag. Flest blev det i ${t.MONTHS[month]}: ${t.bottles(s.months[month])}.`),
-      columns(s.weekdays, ['Mån', 'Tis', 'Ons', 'Tor', 'Fre', 'Lör', 'Sön'], day, (i, v) => `${t.WEEKDAYS[i]}: ${t.bottles(v)}`)) });
+    cards.push({ name: L.rhythm.name, el: card('cream', L.chapters.drinking, h('h2', {}, L.rhythm.title(L.weekdays[day])),
+      h('p', { class: 'lede' }, L.rhythm.lede(L.months[month], t.bottles(s.months[month]))),
+      columns(s.weekdays, L.weekdaysShort, day, (i, v) => `${L.weekdays[i]}: ${t.bottles(v)}`)) });
   }
 
   const m = s.community, b = m.best;
-  cards.push({ name: 'Community', el: m.notes
-    ? card('night', 'Community', h('h2', {}, `Du skrev ${t.n(m.notes)} ${m.notes === 1 ? 'vinnot' : 'vinnoter'}`),
+  cards.push({ name: L.chapters.community, el: m.notes
+    ? card('night', L.chapters.community, h('h2', {}, L.notes.title(t.n(m.notes), m.notes)),
       b ? h('div', { class: 'best' }, h('p', { class: 'score' }, t.dec(b.rating)),
-        h('div', {}, h('p', {}, 'Högst betyg fick'), h('h3', {}, wine(b)), b.others && b.crowd > 0 && h('p', { class: 'note' }, `Communityns snitt: ${t.dec(b.crowd)}`)))
-        : h('p', { class: 'lede' }, `Du satte inga betyg ${s.year}, men orden räknas också.`),
+        h('div', {}, h('p', {}, L.notes.best), h('h3', {}, wine(b)), b.others && b.crowd > 0 && h('p', { class: 'note' }, L.notes.crowd(t.dec(b.crowd)))))
+        : h('p', { class: 'lede' }, L.notes.unrated(s.year)),
       b?.quote && h('blockquote', {}, b.quote.length > 180 ? `${b.quote.slice(0, 180).replace(/\s+\S*$/, '')} …` : b.quote),
-      b?.tied > 0 && h('p', { class: 'note' }, `${t.n(b.tied)} till fick samma betyg.`))
-    : card('night', 'Community', h('h2', {}, `Inga vinnoter ${s.year}`), h('p', { class: 'lede' }, 'Skriv ner vad du tycker om nästa flaska, så finns den med nästa år.')) });
+      b?.tied > 0 && h('p', { class: 'note' }, L.notes.tied(t.n(b.tied))))
+    : card('night', L.chapters.community, h('h2', {}, L.notes.none(s.year)), h('p', { class: 'lede' }, L.notes.noneLede)) });
 
   const [title, why] = t.persona(s.persona);
-  const share = h('section', { class: 'card wine share' }, h('p', { class: 'chapter' }, `Ditt vinår ${s.year}`), h('h2', {}, title), h('p', { class: 'lede' }, why),
+  cards.push({ name: L.summary.name, el: h('section', { class: 'card wine share' }, h('p', { class: 'chapter' }, L.intro.title(s.year)), h('h2', {}, title), h('p', { class: 'lede' }, why),
     h('dl', { class: 'summary' }, summaryRows(s).map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v)))),
-    showSpend && p.bottles > 0 && h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'share-spend' }), 'Ta med vad vinet kostade'),
-    h('div', { class: 'actions' }, h('button', { class: 'primary', id: 'save', type: 'button' }, 'Spara bild'), h('button', { class: 'quiet', id: 'restart', type: 'button' }, 'Börja om')));
-  cards.push({ name: 'Sammanfattning', el: share });
+    showSpend && p.bottles > 0 && h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'share-spend' }), L.summary.withSpend),
+    h('div', { class: 'actions' }, h('button', { class: 'primary', id: 'save', type: 'button' }, L.summary.save), h('button', { class: 'quiet', id: 'restart', type: 'button' }, L.summary.restart))) });
   return cards;
 }
 
 export function summaryRows(s, withSpend = false) {
+  const { summary } = t.L;
   return [
-    ['Drack', t.bottles(s.drank)],
-    s.regions[0] && ['Favoritregion', t.region(s.regions[0].name)],
-    s.grapes[0] && ['Favoritdruva', t.grape(s.grapes[0].name)],
-    ['I källaren', t.bottles(s.cellar.end)],
-    ['Vinnoter', t.n(s.community.notes)],
-    withSpend && ['Köpte för', t.money(s.spend.total, s.spend.currency)],
+    [summary.drank, t.bottles(s.drank)],
+    s.regions[0] && [summary.region, t.region(s.regions[0].name)],
+    s.grapes[0] && [summary.grape, t.grape(s.grapes[0].name)],
+    [summary.cellar, t.bottles(s.cellar.end)],
+    [summary.notes, t.n(s.community.notes)],
+    withSpend && [summary.spent, t.money(s.spend.total, s.spend.currency)],
   ].filter(Boolean);
 }
