@@ -5,8 +5,18 @@ import { parseCsv } from './csv.js';
 const URL_BASE = 'https://www.cellartracker.com/xlquery.asp';
 export class LoginError extends Error {}
 
+// CellarTracker reads query strings as Windows-1252, not UTF-8, so "å" must be sent as %E5.
+const BYTES = new Map([...new TextDecoder('windows-1252').decode(Uint8Array.from({ length: 128 }, (_, i) => i + 128))].map((c, i) => [c, i + 128]));
+
+export function encodeParam(value) {
+  const chars = [...value.normalize('NFC')];
+  // Characters that don't exist in Windows-1252 can't be sent that way; UTF-8 is the best remaining guess.
+  if (chars.some(c => c > '\x7f' && !BYTES.has(c))) return encodeURIComponent(value);
+  return chars.map(c => (BYTES.has(c) ? `%${BYTES.get(c).toString(16).toUpperCase()}` : encodeURIComponent(c))).join('');
+}
+
 async function table(name, user, password) {
-  const query = new URLSearchParams({ User: user, Password: password, Format: 'csv', Table: name });
+  const query = `User=${encodeParam(user)}&Password=${encodeParam(password)}&Format=csv&Table=${name}`;
   const res = await fetch(`${URL_BASE}?${query}`, {
     credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(60000),
   });

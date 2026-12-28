@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCsv, num, dateParser } from '../public/js/csv.js';
 import { prepare, compute, selectableYears } from '../public/js/stats.js';
+import { encodeParam } from '../public/js/cellartracker.js';
 import { demoData } from '../public/js/demo.js';
 import { LANGUAGES, DEFAULT, setLanguage, L, money } from '../public/js/i18n.js';
 
@@ -75,4 +76,11 @@ test('languages: index.html has the same English text as the language file', asy
   const { page, brand } = LANGUAGES.en;
   for (const [, key, text] of html.matchAll(/data-t="(\w+)">([^<]*)</g)) assert.equal(text, key === 'brand' ? brand : page[key]);
   for (const [, key, text] of html.matchAll(/data-t-label="(\w+)" aria-label="([^"]*)"/g)) assert.equal(text, page[key]);
+});
+test('credentials: encoded as Windows-1252, with reserved characters escaped', () => {
+  assert.equal(encodeParam('åäöÅé€'), '%E5%E4%F6%C5%E9%80');
+  assert.equal(encodeParam('a\u030a'), '%E5'); // decomposed å
+  const ascii = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('');
+  assert.equal(new URLSearchParams(`p=${encodeParam(ascii)}&x=1`).get('p'), ascii);
+  assert.equal(encodeParam('ł😀'), '%C5%82%F0%9F%98%80'); // not in Windows-1252
 });
