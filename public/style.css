@@ -14,6 +14,7 @@ button{cursor:pointer}
 .primary,.quiet{width:100%;min-height:50px;padding:0 20px;border-radius:10px;border:1px solid transparent;font-weight:600}
 .primary{background:var(--wine);color:#fff}.primary:hover{background:#7e1f24}
 .quiet{background:none;border-color:currentColor}
+.link{justify-self:center;min-height:44px;padding:0 8px;border:0;background:none;color:var(--wine);font-weight:500;text-decoration:underline;text-underline-offset:3px}.link:hover{text-decoration-thickness:2px}
 .check{display:flex;align-items:center;gap:10px;min-height:44px}.check input{width:20px;height:20px;accent-color:var(--wine)}
 
 #start{min-height:100dvh;display:grid;grid-template-columns:1.1fr 1fr}
@@ -34,7 +35,15 @@ button{cursor:pointer}
 #login>label:not(.check){font-weight:600;margin-top:8px}
 #login>input{height:50px;padding:0 14px;border:1px solid #8b857a;border-radius:10px;background:#fff}
 #login :focus-visible{outline-color:var(--wine)}
-#error{color:#8c1620;font-weight:500}#error:empty{display:none}
+.error{color:#8c1620;font-weight:500}.error:empty{display:none}
+#files{margin:auto;width:min(540px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding:24px;border:0;border-radius:18px;color:var(--ink);background:var(--cream);overflow-y:auto}
+#files::backdrop{background:#170d0ebb}
+#files h2{font-size:1.7rem;margin-bottom:8px}#files ol{padding-left:22px;margin:16px 0;display:grid;gap:14px}#files ol>li::marker{font-weight:600}
+#files ul{list-style:none;padding:0;margin-top:4px}#files ul li{display:flex;justify-content:space-between;align-items:center;min-height:44px;border-bottom:1px solid var(--stone)}
+#files a{color:var(--wine);font-weight:600}#files ul a{padding:8px 0}.added{color:#2c6236;font-weight:600}.added::before{content:"✓ "}
+#drop{display:grid;place-items:center;min-height:76px;margin-top:8px;padding:12px;border:2px dashed #8b857a;border-radius:12px;background:#fff;font-weight:600;text-align:center;cursor:pointer}
+#drop:hover,#drop.over{border-color:var(--wine)}#drop:focus-within{outline:3px solid var(--wine);outline-offset:2px}
+#files :focus-visible{outline-color:var(--wine)}#files .actions{margin-top:18px;grid-template-columns:auto 1fr}#files .actions button{padding:0 14px}#files button:disabled{opacity:.45;cursor:default}
 .fine{font-size:.875rem;color:#56524b;margin-top:6px}
 
 #loading{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:28px;color:var(--cream);background:linear-gradient(#6b2a33,#2f1219)}

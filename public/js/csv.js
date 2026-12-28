@@ -1,5 +1,8 @@
 // Parses CellarTracker's CSV. Decimal separators and date formats follow the user's account settings.
+// Files saved again from a spreadsheet may use semicolons or tabs, so the separator is read from the header.
 export function parseCsv(text) {
+  const header = text.split('\n', 1)[0], count = d => header.split(d).length;
+  const separator = [';', '\t'].find(d => count(d) > count(',')) || ',';
   const rows = [];
   let row = [], field = '', quoted = false;
   for (let i = 0; i < text.length; i++) {
@@ -9,14 +12,14 @@ export function parseCsv(text) {
       else if (text[i + 1] === '"') { field += '"'; i++; }
       else quoted = false;
     } else if (c === '"') quoted = true;
-    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === separator) { row.push(field); field = ''; }
     else if (c === '\n') { row.push(field.replace(/\r$/, '')); rows.push(row); row = []; field = ''; }
     else field += c;
   }
   if (field || row.length) { row.push(field); rows.push(row); }
-  const [head = [], ...body] = rows;
-  return body.filter(r => r.length === head.length)
-    .map(r => Object.fromEntries(head.map((k, i) => [k, r[i]])));
+  const [columns = [], ...body] = rows;
+  return { columns, rows: body.filter(r => r.length === columns.length)
+    .map(r => Object.fromEntries(columns.map((k, i) => [k, r[i]]))) };
 }
 
 export function num(value) {

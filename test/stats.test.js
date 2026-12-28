@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { parseCsv, num, dateParser } from '../public/js/csv.js';
 import { prepare, compute, selectableYears } from '../public/js/stats.js';
 import { encodeParam } from '../public/js/cellartracker.js';
+import { readExport, TABLES } from '../public/js/files.js';
 import { demoData } from '../public/js/demo.js';
 import { LANGUAGES, DEFAULT, setLanguage, L, money, duration } from '../public/js/i18n.js';
 
@@ -12,7 +13,7 @@ const purchase = o => ({ iWine: '1', PurchaseDate: '2026-03-01', StoreName: 'S',
 const run = d => compute(prepare({ bottles: [], purchases: [], notes: [], ...d }), 2026);
 
 test('csv: quotes, commas and line breaks inside fields', () =>
-  assert.deepEqual(parseCsv('"a","b"\r\n"x ""y"", z","line1\nline2"\r\n'), [{ a: 'x "y", z', b: 'line1\nline2' }]));
+  assert.deepEqual(parseCsv('"a","b"\r\n"x ""y"", z","line1\nline2"\r\n').rows, [{ a: 'x "y", z', b: 'line1\nline2' }]));
 test('numbers in Swedish and American formats', () =>
   assert.deepEqual(['107,31', '1695.5', '1.234,50', '1,234.50', ''].map(num), [107.31, 1695.5, 1234.5, 1234.5, 0]));
 test('dates: ISO, American, European and 1900', () => {
@@ -79,6 +80,20 @@ test('demo data fills every card', () => {
   const s = compute(prepare(demoData(2026)), 2026);
   assert.ok(s.drank > 20 && s.cellar.end > 0 && s.spend.total > 0 && s.community.best && s.spend.regions.length === 3 && s.spend.grapes.length === 3);
   assert.ok(s.wait && s.firsts?.regions.length && s.firsts.grapes.length && s.before && s.crowd);
+});
+const toCsv = (rows, d = ',') => [Object.keys(rows[0]), ...rows.map(Object.values)].map(r => r.map(v => `"${v.replaceAll('"', '""')}"`).join(d)).join('\r\n') + '\r\n';
+const latin1 = s => Uint8Array.from(s, c => c.charCodeAt(0));
+test('files: tables are recognized by their columns and give the same data as the demo', () => {
+  const demo = demoData(2026);
+  assert.deepEqual(TABLES, Object.keys(demo));
+  for (const t of TABLES) for (const bytes of [latin1(toCsv(demo[t])), new TextEncoder().encode('\ufeff' + toCsv(demo[t], ';')), latin1(toCsv(demo[t], '\t'))])
+    assert.deepEqual(readExport(bytes), { table: t, rows: demo[t] });
+});
+test('files: a table without rows is accepted, other content is rejected', () => {
+  const read = s => readExport(latin1(s));
+  assert.deepEqual(read('"TastingDate","Rating","TastingNotes"\r\n'), { table: 'notes', rows: [] });
+  assert.throws(() => read('You are currently not logged into CellarTracker.'), { reason: 'signedOut' });
+  for (const s of ['', 'hello', '<html></html>', '"iWine","Wine"\r\n"1","A"']) assert.throws(() => read(s), { reason: 'unknown' });
 });
 test('languages: every file has the same keys as English', () => {
   const shape = (o, path = '') => Object.entries(o).flatMap(([k, v]) => (['regionNames', 'grapeNames'].includes(k) ? []

@@ -24,7 +24,7 @@ async function table(name, user, password) {
   const text = new TextDecoder('windows-1252').decode(await res.arrayBuffer());
   if (/not logged into/i.test(text.slice(0, 300))) throw new LoginError();
   if (/^\s*</.test(text)) throw new Error('Unexpected response');
-  return parseCsv(text);
+  return parseCsv(text).rows;
 }
 
 export async function fetchAll(user, password) {

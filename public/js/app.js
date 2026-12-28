@@ -1,4 +1,5 @@
 import { fetchAll, LoginError } from './cellartracker.js';
+import { readExport, FileError, TABLES } from './files.js';
 import { prepare, compute, selectableYears } from './stats.js';
 import { demoData } from './demo.js';
 import { buildCards, h } from './cards.js';
@@ -20,6 +21,7 @@ function useLanguage(code) {
   document.querySelectorAll('[data-t-label]').forEach(el => el.setAttribute('aria-label', L.page[el.dataset.tLabel]));
   $('language').value = chosen;
   showError(error);
+  showFileErrors();
   if (stats) render(index);
 }
 
@@ -57,6 +59,35 @@ $('login').addEventListener('submit', async e => {
   }
 });
 $('demo').addEventListener('click', () => { showError(''); open(demoData(), true); });
+
+// Files are kept in memory only while the dialog is open, and are never sent or stored.
+let picked = {}, fileErrors = [];
+const showFileErrors = () => { $('file-error').textContent = fileErrors.map(([key, name]) => L.errors[key](name)).join(' '); };
+function showPicked() {
+  document.querySelectorAll('[data-table]').forEach(el => { el.querySelector('.added').hidden = !picked[el.dataset.table]; });
+  $('files-show').disabled = !TABLES.every(t => picked[t]);
+  showFileErrors();
+}
+async function addFiles(files) {
+  const target = picked, errors = [];
+  for (const file of files) {
+    try { const { table, rows } = readExport(await file.arrayBuffer()); target[table] = rows; }
+    catch (err) { errors.push([err instanceof FileError && err.reason === 'signedOut' ? 'fileSignedOut' : 'fileUnknown', file.name]); }
+  }
+  if (target !== picked) return; // the dialog was closed while reading
+  fileErrors = errors;
+  showPicked();
+}
+function forgetFiles() { picked = {}; fileErrors = []; $('file-input').value = ''; showPicked(); }
+$('open-files').addEventListener('click', () => { showError(''); forgetFiles(); $('files').showModal(); });
+$('files-close').addEventListener('click', () => { forgetFiles(); $('files').close(); });
+// Covers Esc. The event can arrive late, when the dialog has already been opened again.
+$('files').addEventListener('close', () => { if (!$('files').open) forgetFiles(); });
+$('file-input').addEventListener('change', async e => { const files = [...e.target.files]; e.target.value = ''; await addFiles(files); });
+$('files').addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
+$('files').addEventListener('dragleave', () => $('drop').classList.remove('over'));
+$('files').addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); addFiles([...e.dataTransfer.files]); });
+$('files-show').addEventListener('click', () => { const raw = picked; forgetFiles(); $('files').close(); open(raw, false); });
 
 function open(raw, isDemo) {
   demo = isDemo; showSpend = $('spend').checked;

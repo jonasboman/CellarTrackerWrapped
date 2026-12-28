@@ -24,9 +24,10 @@
     <input id="handle" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
     <label for="password" data-t="password">Password</label>
     <input id="password" name="password" type="password" autocomplete="current-password" required>
-    <p id="error" role="alert"></p>
+    <p id="error" class="error" role="alert"></p>
     <button class="primary" data-t="submit">Show my Wrapped</button>
     <button class="quiet" type="button" id="demo" data-t="demo">See an example</button>
+    <button class="link" type="button" id="open-files" aria-haspopup="dialog" data-t="files">Use exported files instead</button>
     <p class="fine" data-t="privacy">Your details go straight from your browser to CellarTracker. This site never receives or stores them.</p>
     <p class="fine" data-t="independent">Unofficial and independent project, not affiliated with or endorsed by CellarTracker.</p>
   </form>
@@ -52,6 +53,25 @@
   <div class="row" id="year-row" hidden><label for="year" data-t="year">Year</label><select id="year"></select></div>
   <label class="row"><span data-t="showSpend">Show what the wine cost</span><input id="spend" type="checkbox" checked></label>
   <button class="primary" type="button" id="settings-close" data-t="done">Done</button>
+</dialog>
+<dialog id="files" aria-labelledby="files-title">
+  <h2 id="files-title" data-t="filesTitle">Use your own files</h2>
+  <p data-t="filesLede">Rather not type your password here? Export three files from CellarTracker and open them on this page.</p>
+  <ol>
+    <li><span data-t="stepSignIn">Sign in to CellarTracker in this browser:</span> <a href="https://www.cellartracker.com/" target="_blank" rel="noopener noreferrer">cellartracker.com</a></li>
+    <li><span data-t="stepExport">Open each link and save the file:</span>
+      <ul>
+        <li data-table="bottles"><a href="https://www.cellartracker.com/xlquery.asp?Format=csv&amp;Table=Bottles" target="_blank" rel="noopener noreferrer">Bottles</a> <span class="added" data-t="fileAdded" hidden>Added</span></li>
+        <li data-table="purchases"><a href="https://www.cellartracker.com/xlquery.asp?Format=csv&amp;Table=Purchase" target="_blank" rel="noopener noreferrer">Purchase</a> <span class="added" data-t="fileAdded" hidden>Added</span></li>
+        <li data-table="notes"><a href="https://www.cellartracker.com/xlquery.asp?Format=csv&amp;Table=Notes" target="_blank" rel="noopener noreferrer">Notes</a> <span class="added" data-t="fileAdded" hidden>Added</span></li>
+      </ul>
+      <p class="fine" data-t="stepSave">If you see a page of text instead of a download, save that page with Ctrl+S (Cmd+S on Mac).</p></li>
+    <li><span data-t="stepChoose">Add all three files here. The file names don’t matter.</span>
+      <label id="drop"><span data-t="chooseFiles">Choose files or drop them here</span><input id="file-input" class="sr" type="file" multiple></label></li>
+  </ol>
+  <p id="file-error" class="error" role="alert"></p>
+  <p class="fine" data-t="filesPrivacy">Your files never leave your device. They’re only read in this browser tab, nothing is saved, and the data is gone when you close or reload the page.</p>
+  <div class="actions"><button class="quiet" type="button" id="files-close" data-t="cancel">Cancel</button><button class="primary" type="button" id="files-show" data-t="submit" disabled>Show my Wrapped</button></div>
 </dialog>
 <svg hidden><symbol id="gear" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></symbol></svg>
 </body>
