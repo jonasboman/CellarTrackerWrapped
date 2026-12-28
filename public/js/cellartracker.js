@@ -4,6 +4,15 @@ import { parseCsv } from './csv.js';
 // Credentials are only held in memory during the requests: they are not stored and pass through no other server.
 const URL_BASE = 'https://www.cellartracker.com/xlquery.asp';
 export class LoginError extends Error {}
+class StatusError extends Error {}
+
+// Why fetching failed, in the words used by the usage statistics.
+export function failure(err) {
+  if (err instanceof LoginError) return 'login';
+  if (err instanceof StatusError) return 'fetch-status';
+  if (err?.name === 'TimeoutError') return 'fetch-timeout';
+  return err instanceof TypeError ? 'fetch-network' : 'fetch-other'; // fetch() throws TypeError when it can't connect
+}
 
 // CellarTracker reads query strings as Windows-1252, not UTF-8, so "å" must be sent as %E5.
 const BYTES = new Map([...new TextDecoder('windows-1252').decode(Uint8Array.from({ length: 128 }, (_, i) => i + 128))].map((c, i) => [c, i + 128]));
@@ -20,7 +29,7 @@ async function table(name, user, password) {
   const res = await fetch(`${URL_BASE}?${query}`, {
     credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(60000),
   });
-  if (!res.ok) throw new Error(`CellarTracker responded with ${res.status}`);
+  if (!res.ok) throw new StatusError(`CellarTracker responded with ${res.status}`);
   const text = new TextDecoder('windows-1252').decode(await res.arrayBuffer());
   if (/not logged into/i.test(text.slice(0, 300))) throw new LoginError();
   if (/^\s*</.test(text)) throw new Error('Unexpected response');

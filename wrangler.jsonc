@@ -1,6 +1,8 @@
 {
   "name": "cellartracker-wrapped",
   "compatibility_date": "2026-12-01",
-  // Static files only: no server code, and therefore nowhere for passwords to end up.
-  "assets": { "directory": "./public" }
+  // Only receives anonymous usage events. Passwords and wine data never pass through it.
+  "main": "src/worker.js",
+  "assets": { "directory": "./public" },
+  "analytics_engine_datasets": [{ "binding": "USAGE", "dataset": "cellartracker_wrapped" }]
 }

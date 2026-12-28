@@ -8,7 +8,7 @@ This is an unofficial, independent project. It is not affiliated with or endorse
 
 ## How it works
 
-The app consists entirely of static files. The browser fetches the `Bottles`, `Purchase` and `Notes` tables directly from CellarTracker's export and does all the calculations locally. The handle and password are sent only to CellarTracker and are never stored.
+The app itself is static files. The browser fetches the `Bottles`, `Purchase` and `Notes` tables directly from CellarTracker's export and does all the calculations locally. The handle and password are sent only to CellarTracker and are never stored.
 
 As an alternative to signing in, users can export the three tables themselves and open the files in the app. The files are read in the browser's memory only: they are never sent anywhere or stored, and the data is gone when the page is closed or reloaded.
 
@@ -28,7 +28,7 @@ The app runs at http://localhost:8787. If the server stops with `SQLITE_CANTOPEN
 
 ## Deploying
 
-Every push to `main` is tested and deployed by GitHub Actions (`.github/workflows/deploy.yml`). Pull requests are only tested. There is no build step: the files in `public/` are uploaded to Cloudflare as they are, as configured in `wrangler.jsonc`.
+Every push to `main` is tested and deployed by GitHub Actions (`.github/workflows/deploy.yml`). Pull requests are only tested. The files in `public/` are uploaded to Cloudflare as they are, together with `src/worker.js`, as configured in `wrangler.jsonc`.
 
 The workflow needs two repository secrets, under **Settings → Secrets and variables → Actions**:
 
@@ -42,6 +42,22 @@ To deploy from your own computer instead:
 ```sh
 npx wrangler login
 npm run deploy
+```
+
+## Usage statistics
+
+The app counts anonymous events with Cloudflare Workers Analytics Engine: visits (mobile or desktop), attempts to sign in or open files, roughly how long fetching took, whether data came from signing in, files or the example, whether the example led on to the user's own Wrapped, which cards are reached (not in the example), changes of language, year and cost setting, saved or shared images and errors. `src/worker.js` only accepts a fixed list of values. There are no cookies or identifiers, and no handles, passwords, file names or wine data are sent. Browsers that ask not to be tracked send nothing. Cloudflare keeps the events for three months.
+
+To read them, create a Cloudflare API token with the permission Account → Account Analytics → Read, and put it in a file named `.env` (ignored by Git):
+
+```
+CLOUDFLARE_ACCOUNT_ID=...
+ANALYTICS_TOKEN=...
+```
+
+```sh
+npm run usage        # last 30 days
+npm run usage -- 7   # last 7 days
 ```
 
 ## Files
@@ -58,6 +74,9 @@ npm run deploy
 | `public/js/lang/` | One file per language; `en.js` is the default |
 | `public/js/share.js` | The image for sharing |
 | `public/js/demo.js` | Made-up example data |
+| `public/js/track.js` | Sending anonymous usage events |
+| `src/worker.js` | Receiving usage events |
+| `scripts/usage.js` | Printing the usage statistics |
 
 ## Languages
 

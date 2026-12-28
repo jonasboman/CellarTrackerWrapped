@@ -15,6 +15,7 @@ export default {
     demo: 'See an example',
     privacy: 'Your details go straight from your browser to CellarTracker. This site never receives or stores them.',
     independent: 'Unofficial and independent project, not affiliated with or endorsed by CellarTracker.',
+    statistics: 'Anonymous statistics count which features are used and which errors occur. No cookies, and nothing about you or your wine.',
     loading: 'Fetching bottles from the cellar …',
     settings: 'Settings',
     done: 'Done',

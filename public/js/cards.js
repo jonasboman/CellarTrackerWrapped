@@ -49,20 +49,20 @@ const hero = (value, unit) => h('p', { class: 'hero' }, h('strong', { class: val
 
 export function buildCards(s, { showSpend, demo }) {
   const { L } = t, cards = [];
-  cards.push({ name: L.intro.name, el: card('wine intro', null,
+  cards.push({ id: 'intro', name: L.intro.name, el: card('wine intro', null,
     h('svg', { class: 'rack', viewBox: '0 0 300 150', 'aria-hidden': 'true' },
       [[0, 0, 300], [34, 42, 236], [0, 84, 268], [58, 126, 190]].map(([x, y, len], i) => h('path', { style: `--i:${i}`, transform: `translate(${x} ${y})`, d: bottlePath(len, 24) }))),
     h('h2', {}, L.intro.title(s.year)), h('p', { class: 'lede' }, L.intro.lede), demo && h('p', { class: 'note' }, L.intro.demo)) });
 
   const c = s.cellar, last = c.history.length - 1;
-  cards.push({ name: L.chapters.cellar, el: card('night', L.chapters.cellar, h('h2', {}, c.change < 0 ? L.cellar.shrank : c.change > 0 ? L.cellar.grew : L.cellar.same),
+  cards.push({ id: 'cellar', name: L.chapters.cellar, el: card('night', L.chapters.cellar, h('h2', {}, c.change < 0 ? L.cellar.shrank : c.change > 0 ? L.cellar.grew : L.cellar.same),
     hero(`${c.change > 0 ? '+' : c.change < 0 ? '−' : ''}${t.n(Math.abs(c.change))}`, L.bottleUnit(Math.abs(c.change))),
     columns(c.history.map(x => x.count), c.history.map(x => `${x.year}`), last, (i, v) => `${c.history[i].year}: ${t.bottles(v)}`, [last - 1, last]),
     h('dl', { class: 'figures' }, figure(t.n(c.added), L.cellar.added), figure(t.n(c.removed), L.cellar.removed), figure(t.n(c.end), L.cellar.left)),
     h('p', { class: 'note' }, L.cellar.note)) });
 
   const p = s.spend;
-  if (showSpend && p.bottles) cards.push({ name: L.chapters.purchases, el: card('wine', L.chapters.purchases, h('h2', {}, L.spend.title),
+  if (showSpend && p.bottles) cards.push({ id: 'spend', name: L.chapters.purchases, el: card('wine', L.chapters.purchases, h('h2', {}, L.spend.title),
     hero(t.money(p.total, p.currency)),
     h('dl', { class: 'figures' }, figure(t.n(p.bottles), L.spend.bought(p.bottles)), figure(t.money(p.average, p.currency), L.spend.average),
       figure(t.money(p.restaurant, p.currency), L.spend.restaurant)),
@@ -70,7 +70,7 @@ export function buildCards(s, { showSpend, demo }) {
 
   if (p.regions[0] || p.grapes[0]) {
     const [r] = p.regions, [g] = p.grapes;
-    cards.push({ name: L.favorites.name, el: card('cream', L.chapters.purchases, h('h2', {}, L.favorites.title(r ? t.region(r.name) : t.grape(g.name))),
+    cards.push({ id: 'favorites', name: L.favorites.name, el: card('cream', L.chapters.purchases, h('h2', {}, L.favorites.title(r ? t.region(r.name) : t.grape(g.name))),
       r && h('div', { class: 'group' }, h('h3', {}, L.favorites.regions), bottleBars(p.regions, t.region)),
       g && h('div', { class: 'group' }, h('h3', {}, L.favorites.grapes), bottleBars(p.grapes, t.grape)),
       h('p', { class: 'note' }, L.favorites.note)) });
@@ -78,20 +78,20 @@ export function buildCards(s, { showSpend, demo }) {
 
   if (s.drank) {
     const [r] = s.regions, [g] = s.grapes, share = x => t.percent(x.count / s.drank);
-    if (r) cards.push({ name: L.regions.name, el: card('night', L.chapters.drinking, h('h2', {}, L.regions.title(t.region(r.name))),
+    if (r) cards.push({ id: 'regions', name: L.regions.name, el: card('night', L.chapters.drinking, h('h2', {}, L.regions.title(t.region(r.name))),
       h('p', { class: 'lede' }, L.regions.lede(t.bottles(s.drank), s.year, share(r), t.region(r.name))), bottleBars(s.regions, t.region)) });
-    if (g) cards.push({ name: L.grapes.name, el: card('wine', L.chapters.drinking, h('h2', {}, L.grapes.title(t.grape(g.name))),
+    if (g) cards.push({ id: 'grapes', name: L.grapes.name, el: card('wine', L.chapters.drinking, h('h2', {}, L.grapes.title(t.grape(g.name))),
       h('p', { class: 'lede' }, L.grapes.lede(t.bottles(g.count), share(g))), bottleBars(s.grapes, t.grape)) });
 
     const f = s.firsts;
-    if (f) cards.push({ name: L.firsts.name, el: card('cream', L.chapters.drinking, h('h2', {}, L.firsts.title),
+    if (f) cards.push({ id: 'firsts', name: L.firsts.name, el: card('cream', L.chapters.drinking, h('h2', {}, L.firsts.title),
       h('p', { class: 'lede' }, L.firsts.lede(s.year, f.regions.length, f.grapes.length)),
       f.regions.length > 0 && h('div', { class: 'group' }, h('h3', {}, L.favorites.regions), chips(f.regions, t.region)),
       f.grapes.length > 0 && h('div', { class: 'group' }, h('h3', {}, L.favorites.grapes), chips(f.grapes, t.grape)),
       h('p', { class: 'note' }, L.firsts.note)) });
 
     const w = s.wait;
-    if (w) cards.push({ name: L.wait.name, el: card('night', L.chapters.drinking, h('h2', {}, L.wait.title), hero(...t.duration(w.days)),
+    if (w) cards.push({ id: 'wait', name: L.wait.name, el: card('night', L.chapters.drinking, h('h2', {}, L.wait.title), hero(...t.duration(w.days)),
       h('h3', { class: 'wine-name' }, wine(w)), h('p', { class: 'lede' }, L.wait.lede(w.bought)), h('p', { class: 'note' }, L.wait.average(t.duration(w.average).join(' ')))) });
 
     const past = s.before;
@@ -99,19 +99,19 @@ export function buildCards(s, { showSpend, demo }) {
       const same = past.region === r.name && past.grape === g.name;
       const pair = (label, then, now) => h('div', { class: 'group' }, h('h3', {}, label),
         h('dl', { class: 'versus' }, h('div', {}, h('dt', {}, String(past.year)), h('dd', {}, then)), h('div', { class: 'now' }, h('dt', {}, String(s.year)), h('dd', {}, now))));
-      cards.push({ name: L.before.name, el: card('wine', L.chapters.drinking, h('h2', {}, same ? L.before.same : L.before.changed),
+      cards.push({ id: 'before', name: L.before.name, el: card('wine', L.chapters.drinking, h('h2', {}, same ? L.before.same : L.before.changed),
         h('p', { class: 'lede' }, same ? L.before.sameLede : L.before.changedLede),
         pair(L.summary.region, t.region(past.region), t.region(r.name)), pair(L.summary.grape, t.grape(past.grape), t.grape(g.name))) });
     }
 
     const day = s.weekdays.indexOf(Math.max(...s.weekdays)), month = s.months.indexOf(Math.max(...s.months));
-    cards.push({ name: L.rhythm.name, el: card('cream', L.chapters.drinking, h('h2', {}, L.rhythm.title(L.weekdays[day])),
+    cards.push({ id: 'rhythm', name: L.rhythm.name, el: card('cream', L.chapters.drinking, h('h2', {}, L.rhythm.title(L.weekdays[day])),
       h('p', { class: 'lede' }, L.rhythm.lede(L.months[month], t.bottles(s.months[month]))),
       columns(s.weekdays, L.weekdaysShort, day, (i, v) => `${L.weekdays[i]}: ${t.bottles(v)}`)) });
   }
 
   const m = s.community, b = m.best;
-  cards.push({ name: L.chapters.community, el: m.notes
+  cards.push({ id: 'community', name: L.chapters.community, el: m.notes
     ? card('night', L.chapters.community, h('h2', {}, L.notes.title(t.n(m.notes), m.notes)),
       b ? h('div', { class: 'best' }, h('p', { class: 'score' }, t.dec(b.rating)),
         h('div', {}, h('p', {}, L.notes.best), h('h3', {}, wine(b)), b.others && b.crowd > 0 && h('p', { class: 'note' }, L.notes.crowd(t.dec(b.crowd)))))
@@ -121,12 +121,12 @@ export function buildCards(s, { showSpend, demo }) {
     : card('night', L.chapters.community, h('h2', {}, L.notes.none(s.year)), h('p', { class: 'lede' }, L.notes.noneLede)) });
 
   const v = s.crowd;
-  if (v) cards.push({ name: L.crowd.name, el: card('cream', L.chapters.community, h('h2', {}, v.gap < 0 ? L.crowd.tougher : v.gap > 0 ? L.crowd.kinder : L.crowd.same),
+  if (v) cards.push({ id: 'crowd', name: L.crowd.name, el: card('cream', L.chapters.community, h('h2', {}, v.gap < 0 ? L.crowd.tougher : v.gap > 0 ? L.crowd.kinder : L.crowd.same),
     hero(t.dec(Math.abs(v.gap)), L.crowd.unit(v.gap)), h('p', { class: 'lede' }, L.crowd.lede(t.n(v.wines))),
     h('div', { class: 'group' }, h('p', {}, L.crowd.most), h('h3', {}, wine(v.most)), h('p', { class: 'note' }, L.crowd.scores(t.dec(v.most.rating), t.dec(v.most.crowd))))) });
 
   const [title, why] = t.persona(s.persona);
-  cards.push({ name: L.summary.name, el: h('section', { class: 'card wine share' }, h('p', { class: 'chapter' }, L.summary.chapter(s.year)), h('h2', {}, title), h('p', { class: 'lede' }, why),
+  cards.push({ id: 'summary', name: L.summary.name, el: h('section', { class: 'card wine share' }, h('p', { class: 'chapter' }, L.summary.chapter(s.year)), h('h2', {}, title), h('p', { class: 'lede' }, why),
     h('dl', { class: 'summary' }, summaryRows(s).map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v)))),
     showSpend && p.bottles > 0 && h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'share-spend' }), L.summary.withSpend),
     h('div', { class: 'actions' }, h('button', { class: 'primary', id: 'save', type: 'button' }, L.summary.save), h('button', { class: 'quiet', id: 'restart', type: 'button' }, L.summary.restart))) });

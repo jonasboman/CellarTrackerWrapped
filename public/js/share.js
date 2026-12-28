@@ -1,6 +1,7 @@
 import { bottlePath, summaryRows } from './cards.js';
 import { L, persona } from './i18n.js';
 
+// Resolves to how the image was delivered: shared, downloaded or cancelled.
 export async function saveImage(stats, withSpend) {
   await Promise.all([document.fonts.load('600 100px Lora'), document.fonts.load('500 40px Figtree')]);
   const canvas = Object.assign(document.createElement('canvas'), { width: 1080, height: 1920 }), c = canvas.getContext('2d');
@@ -29,11 +30,12 @@ export async function saveImage(stats, withSpend) {
   const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
   const file = new File([blob], `${L.share.file}-${stats.year}.png`, { type: 'image/png' });
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-    try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.share({ files: [file] }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'cancelled'; }
   }
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: file.name });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  return 'downloaded';
 }
 
 function fit(c, text, width, size) { do c.font = `600 ${size}px Lora`; while (c.measureText(text).width > width && (size -= 2) > 20); }

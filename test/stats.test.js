@@ -124,6 +124,32 @@ test('languages: index.html has the same English text as the language file', asy
   for (const [, key, text] of html.matchAll(/data-t="(\w+)">([^<]*)</g)) assert.equal(text, key === 'brand' ? brand : page[key]);
   for (const [, key, text] of html.matchAll(/data-t-label="(\w+)" aria-label="([^"]*)"/g)) assert.equal(text, page[key]);
 });
+test('usage events: only the fixed values are accepted', async () => {
+  const { default: worker, isAllowed, EVENTS } = await import('../src/worker.js');
+  const { place } = await import('../public/js/track.js');
+  const ok = { event: 'error', detail: 'login', language: 'en' };
+  const { failure, LoginError } = await import('../public/js/cellartracker.js');
+  const { elapsed } = await import('../public/js/track.js');
+  const reasons = [new LoginError(), new TypeError(), new DOMException('', 'TimeoutError'), new Error()].map(failure);
+  assert.deepEqual(reasons, ['login', 'fetch-network', 'fetch-timeout', 'fetch-other']);
+  assert.deepEqual([4999, 5000, 15000, 30000].map(elapsed), EVENTS.fetched);
+  for (const detail of [...reasons, 'fetch-status', ...Object.keys(LANGUAGES.en.errors).filter(k => k !== 'fetch')]) assert.ok(isAllowed({ ...ok, detail }), detail);
+  assert.deepEqual(EVENTS.language, Object.keys(LANGUAGES));
+  const source = await (await import('node:fs/promises')).readFile(new URL('../public/js/cards.js', import.meta.url), 'utf8');
+  assert.deepEqual([...source.matchAll(/cards\.push\(\{ (?:id: '(\w+)')?/g)].map(m => m[1]), EVENTS.card);
+  assert.ok(isAllowed({ event: 'crash', detail: place('Error: secret\n at f (https://x.dev/js/cards.js:12:3)'), language: 'sv' }));
+  assert.equal(place(undefined), 'unknown');
+  for (const bad of [{ detail: 'my password' }, { detail: ['login'] }, { event: 'constructor' }, { language: 'xx' }, { event: 'crash', detail: 'Barolo 2016' }]) {
+    assert.ok(!isAllowed({ ...ok, ...bad }));
+  }
+  const saved = [], env = { USAGE: { writeDataPoint: p => saved.push(p) } };
+  const send = (body, site = 'same-origin') => worker.fetch(new Request('https://x.dev/event', { method: 'POST', body, headers: { 'Sec-Fetch-Site': site, 'Content-Length': String(body.length) } }), env);
+  assert.equal((await send(JSON.stringify(ok))).status, 204);
+  assert.equal((await send(JSON.stringify(ok), 'cross-site')).status, 403);
+  for (const body of ['', 'null', '{}', 'x']) assert.equal((await send(body)).status, 400);
+  assert.equal((await send('x'.repeat(201))).status, 413);
+  assert.deepEqual(saved, [{ indexes: ['error'], blobs: ['error', 'login', 'en'] }]);
+});
 test('credentials: encoded as Windows-1252, with reserved characters escaped', () => {
   assert.equal(encodeParam('åäöÅé€'), '%E5%E4%F6%C5%E9%80');
   assert.equal(encodeParam('a\u030a'), '%E5'); // decomposed å

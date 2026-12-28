@@ -14,6 +14,7 @@ export default {
     demo: 'Titta på ett exempel',
     privacy: 'Uppgifterna går direkt från din webbläsare till CellarTracker. Den här sidan tar aldrig emot eller sparar dem.',
     independent: 'Inofficiellt och fristående projekt, utan koppling till CellarTracker.',
+    statistics: 'Anonym statistik räknar vilka funktioner som används och vilka fel som uppstår. Inga kakor, och inget om dig eller ditt vin.',
     loading: 'Hämtar flaskorna ur källaren …',
     settings: 'Inställningar',
     done: 'Klar',
