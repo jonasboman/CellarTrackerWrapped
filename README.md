@@ -30,6 +30,13 @@ The app runs at http://localhost:8787. If the server stops with `SQLITE_CANTOPEN
 
 Every push to `main` is tested and deployed by GitHub Actions (`.github/workflows/deploy.yml`). Pull requests are only tested. The files in `public/` are uploaded to Cloudflare as they are, together with `src/worker.js`, as configured in `wrangler.jsonc`.
 
+Each deployment gets a version number, which is shown in Cloudflare. Major and minor come from `version` in `package.json`. The patch number is the number of commits on `main` since major or minor was last changed there, so the patch in the file itself is ignored. To move to a new version, run one of these and commit the result:
+
+```sh
+npm version minor --no-git-tag-version   # 0.9.x → 0.10.0
+npm version major --no-git-tag-version   # 0.x.x → 1.0.0
+```
+
 The workflow needs two repository secrets, under **Settings → Secrets and variables → Actions**:
 
 | Secret | Value |
@@ -77,6 +84,7 @@ npm run usage -- 7   # last 7 days
 | `public/js/track.js` | Sending anonymous usage events |
 | `src/worker.js` | Receiving usage events |
 | `scripts/usage.js` | Printing the usage statistics |
+| `scripts/version.js` | Working out the version number to deploy |
 
 ## Languages
 
