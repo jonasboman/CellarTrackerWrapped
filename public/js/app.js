@@ -1,6 +1,6 @@
 import { fetchAll, failure } from './cellartracker.js';
 import { readExport, FileError, TABLES } from './files.js';
-import { prepare, compute, selectableYears } from './stats.js';
+import { prepare, compute, selectableYears, wrappedYear, defaultYear } from './stats.js';
 import { demoData } from './demo.js';
 import { buildCards, h } from './cards.js';
 import { saveImage } from './share.js';
@@ -69,7 +69,7 @@ $('login').addEventListener('submit', async e => {
   try { open(raw, 'signin'); }
   catch (err) { show('start'); showError('fetch'); throw err; } // still counted as a crash
 });
-$('demo').addEventListener('click', () => { showError(''); open(demoData(), 'example'); });
+$('demo').addEventListener('click', () => { showError(''); open(demoData(wrappedYear(new Date())), 'example'); });
 
 // Files are kept in memory only while the dialog is open, and are never sent or stored.
 let picked = {}, fileErrors = [];
@@ -105,14 +105,15 @@ function open(raw, source) {
   seen = new Set();
   demo = source === 'example'; showSpend = $('spend').checked;
   data = prepare(raw);
-  const years = selectableYears(data, new Date().getFullYear());
+  const now = new Date(), years = selectableYears(data, now.getFullYear()), year = defaultYear(years, now);
   if (!years.length) { show('start'); showError('empty'); track('error', 'empty'); return; }
   $('year').replaceChildren(...years.map(y => h('option', { value: y }, String(y))));
   show('story');
   track('shown', source);
   if (!demo && exampleSeen) track('after-example', source);
   exampleSeen = demo;
-  start(years[0]);
+  $('year').value = year;
+  start(year);
 }
 
 function start(year) {

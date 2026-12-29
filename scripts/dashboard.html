@@ -114,7 +114,7 @@ function render({ events, visits, unit, cards }) {
     panel('Errors', null, problems.length ? bars(problems) : h('p', { class: 'note' }, 'No errors in this period.')),
     panel('Time to fetch from CellarTracker', 'Successful sign-ins only.', bars([['0-5s', 'Under 5 s'], ['5-15s', '5–15 s'], ['15-30s', '15–30 s'], ['30s+', '30 s or more']].map(([k, t]) => [t, c('fetched', k)]))),
     panel('Language at the start of a visit', `Switched to English ${num(c('language', 'en'))}, to Swedish ${num(c('language', 'sv'))}.`, bars(Object.entries(LANGUAGES).map(([k, t]) => [t, c('visit', null, k), share(c('visit', null, k), all)]))),
-    panel('Changes of year', 'Includes the example.', bars([0, 1, 2, 3, 4].map(k => [k ? `${k} ${k === 1 ? 'year' : 'years'} back` : 'Current year', c('year', String(k))]))),
+    panel('Changes of year', 'Includes the example.', bars([0, 1, 2, 3, 4, 5].map(k => [k ? `${k} ${k === 1 ? 'year' : 'years'} back` : 'Current year', c('year', String(k))]))),
     panel('Cost and images', 'Includes the example.', bars([['Cost hidden', c('cost', 'hidden')], ['Cost shown again', c('cost', 'shown')], ['Image with cost', c('image', 'with-cost')], ['Image without cost', c('image', 'without-cost')]])));
 }
 

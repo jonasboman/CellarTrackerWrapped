@@ -8,7 +8,7 @@ export const EVENTS = {
   'after-example': ['signin', 'files'], // own Wrapped shown after the example in the same visit
   language: ['en', 'sv'],
   card: ['intro', 'cellar', 'spend', 'favorites', 'regions', 'grapes', 'firsts', 'wait', 'before', 'rhythm', 'community', 'crowd', 'summary'],
-  year: ['0', '1', '2', '3', '4'], // years back from the current one
+  year: ['0', '1', '2', '3', '4', '5'], // years back from the current one
   cost: ['shown', 'hidden'],
   image: ['with-cost', 'without-cost'],
   delivery: ['shared', 'downloaded', 'cancelled'],

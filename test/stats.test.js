@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCsv, num, dateParser } from '../public/js/csv.js';
-import { prepare, compute, selectableYears } from '../public/js/stats.js';
+import { prepare, compute, selectableYears, defaultYear } from '../public/js/stats.js';
 import { encodeParam } from '../public/js/cellartracker.js';
 import { readExport, TABLES } from '../public/js/files.js';
 import { demoData } from '../public/js/demo.js';
@@ -47,8 +47,16 @@ test('purchases: regions and grapes are counted in bottles, not orders', () => {
   assert.deepEqual(s.regions.map(r => [r.name, r.count]), [['Champagne', 6], ['Italy', 1], ['Piedmont', 1]]);
   assert.deepEqual(s.grapes.map(g => [g.name, g.count]), [['Champagne Blend', 6], ['Nebbiolo', 2]]);
 });
-test('years: the current year and four years back', () =>
-  assert.deepEqual(selectableYears({ years: [2027, 2026, 2025, 2022, 2021] }, 2026), [2026, 2025, 2022]));
+test('years: the current year and five years back', () =>
+  assert.deepEqual(selectableYears({ years: [2027, 2026, 2025, 2021, 2020] }, 2026), [2026, 2025, 2021]));
+test('years: last year is opened until November, if it has data', () => {
+  const years = [2027, 2026, 2024];
+  assert.equal(defaultYear(years, new Date(2027, 0, 1)), 2026);
+  assert.equal(defaultYear(years, new Date(2027, 9, 31, 23, 59)), 2026);
+  assert.equal(defaultYear(years, new Date(2027, 10, 1)), 2027);
+  assert.equal(defaultYear([2027, 2025], new Date(2027, 0, 1)), 2027); // nothing from last year
+  assert.equal(defaultYear([2026, 2025], new Date(2027, 11, 1)), 2026); // nothing from this year yet
+});
 test('vintage 1001 is hidden and an empty account does not crash', () => {
   const s = run({ notes: [{ TastingDate: '2026-01-01', Rating: '95', Vintage: '1001', Wine: 'C', TastingNotes: '' }] });
   assert.equal(s.community.best.vintage, '');

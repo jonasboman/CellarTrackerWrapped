@@ -32,8 +32,13 @@ export function prepare({ bottles, purchases, notes }) {
   return data;
 }
 
-// The current year and up to four years back.
-export const selectableYears = (data, thisYear) => data.years.filter(y => y <= thisYear && y >= thisYear - 4);
+// The current year and up to five years back.
+export const selectableYears = (data, thisYear) => data.years.filter(y => y <= thisYear && y >= thisYear - 5);
+
+// The year to look back on: last year until November, then the current one.
+export const wrappedYear = now => now.getFullYear() - (now.getMonth() < 10 ? 1 : 0);
+// Without data for that year, the latest year is opened instead.
+export const defaultYear = (years, now) => (years.includes(wrappedYear(now)) ? wrappedYear(now) : years[0]);
 
 export function compute(data, year) {
   return {
