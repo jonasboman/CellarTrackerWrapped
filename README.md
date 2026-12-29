@@ -63,9 +63,12 @@ ANALYTICS_TOKEN=...
 ```
 
 ```sh
-npm run usage        # last 30 days
-npm run usage -- 7   # last 7 days
+npm run dashboard    # charts at http://localhost:8788
+npm run usage        # last 30 days in the terminal
+npm run usage -- 7   # last 7 days, or 24h
 ```
+
+The dashboard runs on your own computer only, and the token is never sent to the page.
 
 ## Files
 
@@ -84,6 +87,8 @@ npm run usage -- 7   # last 7 days
 | `public/js/track.js` | Sending anonymous usage events |
 | `src/worker.js` | Receiving usage events |
 | `scripts/usage.js` | Printing the usage statistics |
+| `scripts/dashboard.js`, `.html` | The usage statistics as charts |
+| `scripts/analytics.js` | Reading the statistics from Cloudflare |
 | `scripts/version.js` | Working out the version number to deploy |
 
 ## Languages

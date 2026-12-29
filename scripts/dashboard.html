@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CellarTracker Wrapped Usage</title>
+<style>
+:root{--ink:#2b1a1c;--soft:#6b5a5b;--line:#e6dfd9;--page:#f6f3ee;--wine:#8f2f3f;--amber:#cf7a22;color-scheme:light}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.45 system-ui,sans-serif;color:var(--ink);background:var(--page);padding:28px clamp(16px,4vw,48px) 48px;max-width:1240px;margin:auto}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-bottom:20px}
+h1{font-size:1.45rem}h2{font-size:1rem}
+.controls{display:flex;gap:10px;align-items:center}
+select,button{font:inherit;color:inherit;background:#fff;border:1px solid #b9aca6;border-radius:8px;padding:8px 12px;cursor:pointer}
+:focus-visible{outline:2px solid var(--wine);outline-offset:2px}
+#status{min-height:1.45em;margin-bottom:12px;color:var(--soft)}#status.bad{color:#a11d1d;font-weight:600}
+#content{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;transition:opacity .15s}#content.busy{opacity:.45}
+section{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;grid-column:span 6;min-width:0}
+section.wide{grid-column:1/-1}section.tall{grid-row:span 2}section.tile{grid-column:span 3}
+.tile strong{display:block;font-size:2rem;line-height:1.2}.tile p,.note{color:var(--soft);font-size:.87rem}.note{margin-top:12px}
+.bars{display:grid;grid-template-columns:minmax(90px,max-content) 1fr;gap:9px 14px;margin-top:14px;align-items:center}
+.bars dd{display:flex;align-items:center;gap:8px;min-width:0}
+.bar{height:16px;background:var(--wine);border-radius:0 4px 4px 0;flex:0 1 auto}
+.bars b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.bars small{font-size:.87rem;font-weight:400;color:var(--soft)}
+.legend{display:flex;gap:18px;font-size:.87rem;margin:6px 0 8px}.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--c);margin-right:7px;vertical-align:-1px}
+#days{position:relative}svg{display:block;width:100%;height:210px;overflow:visible}
+svg text{font-size:12px;fill:var(--soft)}.grid{stroke:var(--line)}.hit{fill:transparent}.day:hover .hit,.day:focus .hit{fill:#8f2f3f14}.day{outline:none}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:8px;padding:7px 11px;font-size:.87rem;white-space:pre;top:0}
+details{margin-top:12px;font-size:.87rem}summary{cursor:pointer}table{border-collapse:collapse;margin-top:8px}th,td{text-align:right;padding:3px 18px 3px 0;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}
+@media (max-width:820px){section{grid-column:1/-1}section.tile{grid-column:span 6}}
+</style>
+</head>
+<body>
+<header><h1>CellarTracker Wrapped Usage</h1>
+  <div class="controls"><label for="period">Period</label><select id="period"><option value="24h" selected>Last 24 hours</option><option value="3">Last 3 days</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select><button id="refresh" type="button">Refresh</button></div></header>
+<p id="status" role="status"></p>
+<main id="content"></main>
+<script>
+const $ = id => document.getElementById(id);
+const SVG = 'http://www.w3.org/2000/svg';
+function h(tag, attrs = {}, ...children) {
+  const el = ['svg', 'g', 'rect', 'path', 'line', 'text'].includes(tag) ? document.createElementNS(SVG, tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v);
+  el.append(...children.flat().filter(c => c != null && c !== false));
+  return el;
+}
+const num = v => v.toLocaleString('en');
+// A slot is a day (2026-12-29) or an hour (2026-12-29 09).
+const dayName = slot => new Date(`${slot.slice(0, 10)}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const tick = slot => (slot.length > 10 ? `${slot.slice(11)}:00` : dayName(slot));
+const fullName = slot => (slot.length > 10 ? `${dayName(slot)}, ${tick(slot)}` : dayName(slot));
+const panel = (title, note, ...content) => h('section', {}, h('h2', {}, title), ...content, note && h('p', { class: 'note' }, note));
+const tall = section => { section.classList.add('tall'); return section; };
+const tile = (label, value, note) => h('section', { class: 'tile' }, h('p', {}, label), h('strong', {}, num(value)), h('p', {}, note));
+
+// items: [label, count, extra text]. The values are written out, so the bars need no axis or tooltip.
+function bars(items) {
+  const max = Math.max(...items.map(x => x[1]), 1);
+  return h('dl', { class: 'bars' }, items.flatMap(([label, count, extra]) => [h('dt', {}, label),
+    h('dd', {}, count > 0 && h('div', { class: 'bar', style: `width:${count / max * 75}%` }), h('b', {}, num(count), extra && h('small', {}, `  ${extra}`)))]));
+}
+
+function visitsChart(visits, unit) {
+  const box = h('div', { id: 'days' }), W = Math.max(300, Math.min(1240, innerWidth) - 100), H = 210, base = 182, left = 34;
+  const top = Math.max(...visits.map(v => v.desktop + v.mobile)), step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000].find(s => top / s <= 4) ?? 20000;
+  const max = Math.max(step, Math.ceil(top / step) * step), y = v => base - v / max * 165, slot = (W - left) / visits.length, w = Math.min(28, Math.max(2, slot * 0.7));
+  const column = (x, y0, y1, color, round) => { const r = round ? Math.min(4, w / 2, y0 - y1) : 0;
+    return y0 - y1 > 0 && h('path', { fill: color, d: `M${x},${y0}V${y1 + r}Q${x},${y1} ${x + r},${y1}H${x + w - r}Q${x + w},${y1} ${x + w},${y1 + r}V${y0}Z` }); };
+  const every = Math.ceil(visits.length / Math.max(2, Math.floor(W / 80)));
+  const show = (v, i) => { tip.hidden = false; tip.textContent = `${fullName(v.slot)}\nDesktop ${num(v.desktop)}\nMobile ${num(v.mobile)}`;
+    // Beside the column, on the side with the most room, so that it doesn't cover it.
+    const x = left + (i + 0.5) * slot, after = x < W / 2;
+    tip.style.left = `${(x + (after ? 1 : -1) * (w / 2 + 8)) / W * 100}%`; tip.style.transform = after ? 'none' : 'translateX(-100%)'; };
+  const tip = h('div', { id: 'tip', hidden: true });
+  const lines = []; for (let v = 0; v <= max; v += step) lines.push(h('line', { class: 'grid', x1: left, x2: W, y1: y(v), y2: y(v) }), h('text', { x: left - 8, y: y(v) + 4, 'text-anchor': 'end' }, num(v)));
+  const days = visits.map((v, i) => {
+    const x = left + i * slot + (slot - w) / 2, split = y(v.desktop), gap = v.desktop && v.mobile ? 2 : 0;
+    const g = h('g', { class: 'day' }, h('rect', { class: 'hit', x: left + i * slot, y: 0, width: slot, height: base }),
+      column(x, base, split, 'var(--wine)', !v.mobile), column(x, split - gap, y(v.desktop + v.mobile), 'var(--amber)', true),
+      (visits.length - 1 - i) % every === 0 && h('text', { x: x + w / 2, y: H - 6, 'text-anchor': i === visits.length - 1 && visits.length > 7 ? 'end' : 'middle' }, tick(v.slot)));
+    g.addEventListener('pointerenter', () => show(v, i)); g.addEventListener('pointerleave', () => { tip.hidden = true; });
+    return g;
+  });
+  box.append(h('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Visits per ${unit}. The table below has the same numbers.` }, lines, days), tip);
+  const legend = h('div', { class: 'legend' }, h('span', { style: '--c:var(--wine)' }, 'Desktop'), h('span', { style: '--c:var(--amber)' }, 'Mobile'));
+  const table = h('details', {}, h('summary', {}, 'Show as table'), h('table', {}, h('tr', {}, [unit === 'hour' ? 'Hour' : 'Day', 'Desktop', 'Mobile'].map(t => h('th', {}, t))),
+    visits.filter(v => v.desktop + v.mobile).map(v => h('tr', {}, h('td', {}, fullName(v.slot)), h('td', {}, num(v.desktop)), h('td', {}, num(v.mobile))))));
+  const s = panel(`Visits per ${unit}`, null, legend, box, table); s.classList.add('wide');
+  return s;
+}
+
+const CARDS = { intro: 'Start', cellar: 'Cellar', spend: 'Cost', favorites: 'Purchase favorites', regions: 'Region', grapes: 'Grape', firsts: 'First dates', wait: 'Worth the wait',
+  before: 'Then and now', rhythm: 'Rhythm', community: 'Tasting notes', crowd: 'You vs. the crowd', summary: 'Summary' };
+const ERRORS = { login: 'Wrong handle or password', 'fetch-timeout': 'CellarTracker too slow', 'fetch-network': 'No connection', 'fetch-status': 'Error from CellarTracker', 'fetch-other': 'Other fetch problem',
+  empty: 'No wine in the account', fileUnknown: 'Wrong file', fileSignedOut: 'File saved while signed out' };
+const LANGUAGES = { en: 'English', sv: 'Swedish' };
+
+function render({ events, visits, unit, cards }) {
+  const c = (event, detail, language) => events.filter(e => e.event === event && (detail == null || e.detail === detail) && (language == null || e.language === language)).reduce((sum, e) => sum + e.count, 0);
+  const share = (part, whole) => (whole ? `${Math.round(part / whole * 100)}%` : null);
+  const all = c('visit'), own = c('shown', 'signin') + c('shown', 'files'), started = c('started'), crashes = events.filter(e => e.event === 'crash');
+  const places = [...new Set(crashes.map(e => e.detail))];
+  const problems = [...Object.entries(ERRORS).map(([k, t]) => [t, c('error', k)]), ...places.map(p => [`Unexpected: ${p}`, c('crash', p)])].filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+  $('content').replaceChildren(
+    tile('Visits', all, `${share(c('visit', 'mobile'), all) ?? '0%'} on mobile`),
+    tile('Own Wrapped shown', own, `${c('shown', 'example')} views of the example`),
+    tile('Images shared or saved', c('delivery', 'shared') + c('delivery', 'downloaded'), `${c('delivery', 'cancelled')} cancelled`),
+    tile('Errors', c('error') + c('crash'), `${c('crash')} unexpected`),
+    visitsChart(visits, unit.toLowerCase()),
+    panel('From visit to last card', 'Counts events, not people: one visit can include several attempts.', bars([['Visits', all], ['Started', started], ['Own Wrapped shown', own], ['Reached last card', c('card', 'summary')]])),
+    panel('Where the data came from', `Own Wrapped shown after the example in the same visit: ${num(c('after-example'))}.`,
+      bars([['signin', 'Sign-in'], ['files', 'Files']].map(([k, t]) => [t, c('shown', k), `of ${num(c('started', k))} started`]).concat([['Example', c('shown', 'example')]]))),
+    tall(panel('Cards reached', 'Not counted in the example. Cards without enough data are skipped, and quick flicking can make single cards approximate.', bars(cards.map(k => [CARDS[k] ?? k, c('card', k)])))),
+    panel('Errors', null, problems.length ? bars(problems) : h('p', { class: 'note' }, 'No errors in this period.')),
+    panel('Time to fetch from CellarTracker', 'Successful sign-ins only.', bars([['0-5s', 'Under 5 s'], ['5-15s', '5–15 s'], ['15-30s', '15–30 s'], ['30s+', '30 s or more']].map(([k, t]) => [t, c('fetched', k)]))),
+    panel('Language at the start of a visit', `Switched to English ${num(c('language', 'en'))}, to Swedish ${num(c('language', 'sv'))}.`, bars(Object.entries(LANGUAGES).map(([k, t]) => [t, c('visit', null, k), share(c('visit', null, k), all)]))),
+    panel('Changes of year', 'Includes the example.', bars([0, 1, 2, 3, 4].map(k => [k ? `${k} ${k === 1 ? 'year' : 'years'} back` : 'Current year', c('year', String(k))]))),
+    panel('Cost and images', 'Includes the example.', bars([['Cost hidden', c('cost', 'hidden')], ['Cost shown again', c('cost', 'shown')], ['Image with cost', c('image', 'with-cost')], ['Image without cost', c('image', 'without-cost')]])));
+}
+
+let latest = 0, shown;
+async function load() {
+  const id = ++latest, period = $('period').value;
+  $('content').classList.add('busy'); $('status').className = ''; $('status').textContent = 'Loading …';
+  try {
+    const res = await fetch(`/data?period=${period}`);
+    if (!res.ok) throw new Error(await res.text());
+    const data = await res.json();
+    if (id !== latest) return; // a newer choice is on its way
+    render(shown = data);
+    $('status').textContent = `Updated ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}. New events can take a minute to appear.`;
+  } catch (err) {
+    if (id !== latest) return;
+    shown = null; $('content').replaceChildren();
+    $('status').className = 'bad'; $('status').textContent = err instanceof TypeError ? 'No contact with the dashboard. Is npm run dashboard still running?' : err.message;
+  }
+  $('content').classList.remove('busy');
+}
+$('period').addEventListener('change', load);
+$('refresh').addEventListener('click', load);
+let timer; addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(() => shown && render(shown), 150); });
+load();
+</script>
+</body>
+</html>

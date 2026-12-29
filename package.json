@@ -7,7 +7,8 @@
     "dev": "wrangler dev --port 8787",
     "test": "node --test",
     "deploy": "wrangler deploy",
-    "usage": "node --env-file-if-exists=.env scripts/usage.js"
+    "usage": "node --env-file-if-exists=.env scripts/usage.js",
+    "dashboard": "node --env-file-if-exists=.env scripts/dashboard.js"
   },
   "devDependencies": {
     "@fontsource-variable/figtree": "^6.0.0",
